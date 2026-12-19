@@ -1,4 +1,4 @@
-import { ArrowRight, FileText, LayoutList, LogOut, Plus } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, FileText, LayoutList, LogOut, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -23,6 +23,7 @@ function Notice({ title, children }: { title: string; children?: React.ReactNode
 function SignIn({ demo, onSignIn }: { demo: boolean; onSignIn: (owner: string) => void }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [passwordVisible, setPasswordVisible] = useState(false)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
 
@@ -47,7 +48,18 @@ function SignIn({ demo, onSignIn }: { demo: boolean; onSignIn: (owner: string) =
         <h1>Sign in</h1>
         <p className="muted">Open your forms workspace.</p>
         <label className="editor-field"><span>Email</span><input type="email" required autoComplete="username" value={email} onChange={event => setEmail(event.target.value)} /></label>
-        <label className="editor-field"><span>Password</span><input type="password" required autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} /></label>
+        <div className="editor-field">
+          <label htmlFor="sign-in-password">Password</label>
+          <div className="password-field">
+            <input id="sign-in-password" type={passwordVisible ? 'text' : 'password'} required autoComplete="current-password"
+              autoCapitalize="none" spellCheck={false} value={password} onChange={event => setPassword(event.target.value)} />
+            <button className="icon-button password-toggle" type="button"
+              aria-label={passwordVisible ? 'Hide password' : 'Show password'} aria-controls="sign-in-password"
+              onClick={() => setPasswordVisible(visible => !visible)}>
+              {passwordVisible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+            </button>
+          </div>
+        </div>
         {error && <p className="field-error" role="alert">{error}</p>}
         <button className="primary" disabled={pending}>{pending ? 'Signing in…' : 'Sign in'} <ArrowRight size={16} /></button>
         {demo && <div className="demo-info"><p>Trying the local demo?</p><button className="quiet" type="button" onClick={() => { setEmail(demoEmail); setPassword(demoPassword); setError('') }}>Use demo credentials</button></div>}

@@ -15,6 +15,12 @@ The system SHALL provide sign-in using an assigned email and password and allow 
 - **WHEN** a reviewer enters the supplied credentials
 - **THEN** the system opens the reviewer’s Forms workspace
 
+#### Scenario: Check the entered password
+
+- **WHEN** a reviewer enters a password and activates Show password
+- **THEN** the same value becomes visible without submitting the form
+- **AND** activating Hide password masks it again
+
 #### Scenario: Failed sign-in
 
 - **WHEN** a reviewer enters invalid credentials

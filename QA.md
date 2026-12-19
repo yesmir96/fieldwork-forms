@@ -20,7 +20,7 @@ Use a form named **Workshop feedback QA** with these questions:
 
 | ID | Check | Expected result |
 | --- | --- | --- |
-| QA-01 | Try an incorrect password, then sign in with the test credentials. Sign out and reopen the workspace. | Incorrect credentials show a recoverable error. Correct credentials open Forms. Signing out returns private routes to sign-in. |
+| QA-01 | Enter a password, toggle Show password and Hide password using the keyboard, then try incorrect and correct credentials. Sign out and reopen the workspace. | The password starts masked. The toggle preserves the value and keeps the form open. Incorrect credentials show a recoverable error. Correct credentials open Forms. Signing out returns private routes to sign-in. |
 | QA-02 | In the second account, try to open the owner’s editor and response URLs. Verify publishing actions also reject that account through the normal service interface. | Drafts, owner controls, and answers are unavailable to the second account. |
 | QA-03 | Create the sample form. Edit its title and description, change an option, reorder questions, and remove a temporary question. Reload and reopen it from Forms. | The saved title, description, field types, labels, options, order, and required settings persist. |
 | QA-04 | Interrupt a draft save, then restore connectivity and retry. | A single save status reports the failure and offers Retry. The current edits remain visible and persist after a successful retry. |

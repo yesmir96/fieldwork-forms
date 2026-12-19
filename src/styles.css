@@ -140,6 +140,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: #2d2d29; width: 16px
 .signin { min-height: calc(100vh - 65px); display: grid; place-items: center; padding: 32px 16px; }
 .signin-paper { display: grid; gap: 14px; width: min(100%, 400px); background: var(--surface); border: 1px solid var(--divider); border-radius: 14px; padding: 30px; }
 .signin-paper .muted { margin: -7px 0 5px; }
+.password-field { position: relative; }
+.password-field input { padding-right: 49px; }
+.password-toggle { position: absolute; top: 0; right: 0; height: 100%; }
+.password-toggle:focus-visible { outline-offset: -3px; }
 .demo-info { margin-top: 2px; border-top: 1px solid var(--divider); display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; padding-top: 7px; color: var(--text-muted); font-size: 13px; }
 .demo-info .quiet { padding: 0 7px; }
 .notice { max-width: 620px; padding: 64px 24px; margin: auto; }
