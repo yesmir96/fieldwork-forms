@@ -15,7 +15,14 @@ export default function fieldworkApi(req: IncomingMessage, res: ServerResponse) 
       accounts: new Map([[email, password]]),
     })
   }
-  if (handler) return handler(req, res)
+  if (handler) {
+    const url = new URL(req.url ?? '/', 'http://fieldwork.invalid')
+    if (url.pathname === '/api/fieldwork') {
+      const route = url.searchParams.get('route') ?? ''
+      req.url = '/api/' + route
+    }
+    return handler(req, res)
+  }
   res.writeHead(503, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
   res.end(JSON.stringify({ message: 'Fieldwork needs a database and reviewer credentials before it can open.' }))
 }

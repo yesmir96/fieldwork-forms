@@ -2,6 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "rewrites": [
+    { "source": "/api/session", "destination": "/api/fieldwork?route=session" },
+    { "source": "/api/forms", "destination": "/api/fieldwork?route=forms" },
+    { "source": "/api/forms/:id/:action", "destination": "/api/fieldwork?route=forms/:id/:action" },
+    { "source": "/api/forms/:id", "destination": "/api/fieldwork?route=forms/:id" },
+    { "source": "/api/public/:id", "destination": "/api/fieldwork?route=public/:id" },
     { "source": "/forms/:id", "destination": "/index.html" },
     { "source": "/f/:id", "destination": "/index.html" }
   ]
