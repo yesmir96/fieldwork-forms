@@ -1,0 +1,21 @@
+import type { Errors } from './model'
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string, public errors?: Errors) {
+    super(message)
+  }
+}
+
+export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
+  const response = await fetch('/api' + path, {
+    method,
+    ...(data === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }),
+  })
+  const result = await response.json()
+  if (!response.ok) throw new ApiError(response.status, result.message || 'Try again.', result.errors)
+  return result
+}
+
+export function message(error: unknown) {
+  return error instanceof ApiError ? error.message : 'Couldn’t connect. Try again.'
+}

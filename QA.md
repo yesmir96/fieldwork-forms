@@ -1,0 +1,51 @@
+# Form builder QA
+
+Build and verify locally first. After the project is synced to GitHub and deployed to Vercel, repeat the reviewer flow using the hosted URL in a fresh browser session.
+
+References: [proposal and reviewer acceptance](openspec/changes/build-form-builder-mvp/proposal.md), [capability specs](openspec/changes/build-form-builder-mvp/specs), and [visual reference](DESIGN.md).
+
+## Test setup
+
+Use an owner account, a separate signed-in account for ownership checks, and a signed-out browser session for public forms. Run against test data. Identify the build or commit and record the browser and viewport for each run.
+
+Use a form named **Workshop feedback QA** with these questions:
+
+| Question | Type | Settings |
+| --- | --- | --- |
+| How useful was the workshop? | Single choice | Required. Options are Very useful, Somewhat useful, and Not useful. |
+| What should we improve? | Long text | Optional |
+| Which workshop did you attend? | Short text | Optional |
+
+## Local checks
+
+| ID | Check | Expected result |
+| --- | --- | --- |
+| QA-01 | Try an incorrect password, then sign in with the test credentials. Sign out and reopen the workspace. | Incorrect credentials show a recoverable error. Correct credentials open Forms. Signing out returns private routes to sign-in. |
+| QA-02 | In the second account, try to open the owner’s editor and response URLs. Verify publishing actions also reject that account through the normal service interface. | Drafts, owner controls, and answers are unavailable to the second account. |
+| QA-03 | Create the sample form. Edit its title and description, change an option, reorder questions, and remove a temporary question. Reload and reopen it from Forms. | The saved title, description, field types, labels, options, order, and required settings persist. |
+| QA-04 | Interrupt a draft save, then restore connectivity and retry. | A single save status reports the failure and offers Retry. The current edits remain visible and persist after a successful retry. |
+| QA-05 | At desktop width, change a question and try the form in Preview. Check the layout at 1024 px and then at 1023 px and 390 px. | Editing controls stay on the left and preview stays on the right at desktop widths. Preview updates immediately without recording a response. Narrow screens use Edit and Preview views, preserve draft edits, and fit without horizontal scrolling. |
+| QA-06 | Using only the keyboard, move a question, switch panes on mobile, and navigate the public form. Check the neutral palette and consistent labels against DESIGN.md. | Controls are reachable and operable with visible focus. Labels and written errors are readable. Each action has a clear location. |
+| QA-07 | Attempt to publish without a title or questions, then with a blank question label or duplicate choice options. Correct the draft. | No public form is published. Errors identify the affected input and what to fix. Correcting the input clears its message and preserves the draft. |
+| QA-08 | Publish the valid form, choose Copy link and Open form, then paste the copied URL into the signed-out session. Repeat the copy step with clipboard access unavailable. | Both actions use the same public URL. Successful copying shows a confirmation. If copying fails, the URL remains selectable. The form opens without sign-in. |
+| QA-09 | Enter text in the optional answer, leave the required question blank, and submit. Then choose Very useful and submit again. Check Responses before and after. | The invalid attempt shows one error beside the required question, retains the typed text, and records nothing. The valid attempt confirms success and adds one dated response with the expected answers. A new form shows an empty state before any submission. |
+| QA-10 | Rename a question and save the draft. Reload the public URL before and after Publish changes. Open the response from QA-09. | The public form shows the previous version until publication, then updates at the same URL. The existing response still shows the original question label and answer. |
+| QA-11 | Keep the public form open in a signed-out tab. Open the Unpublish confirmation and cancel once, then confirm. Attempt to submit from the already-open tab and revisit the public URL. | Cancel leaves the form open. After confirmation, the old tab cannot record a response and the public URL shows that the form is closed. The owner still has the draft and earlier responses. |
+
+## Hosted reviewer flow
+
+- [ ] Using the deployed URL and supplied credentials, sign in, create the sample form, then reload and reopen it from Forms.
+- [ ] Publish and copy the link. Open it signed out, submit one valid response, and verify it in the owner’s Responses view.
+- [ ] Unpublish, verify the public link shows the closed state, and check that the earlier response remains visible.
+- [ ] Check the handoff includes the working URL and credentials, a GitHub repository link reviewers can access, AI-agent session logs, and the short write-up covering how it works, feature choices, and next steps.
+
+## Results
+
+Record each check ID as **Pass**, **Fail**, **Blocked**, or **Not run**. For failures or blockers, include the build, browser, reproduction steps, and observed result.
+
+| Check | Status | Evidence |
+| --- | --- | --- |
+| OpenSpec strict validation | Pass | `openspec validate build-form-builder-mvp --strict` |
+| Hosted API smoke test with local PostgreSQL | Pass | Chromium verified sign-in, signed-out route protection, draft save and reload, desktop and mobile preview, publish and copy, required answers, submission, stale-tab rejection, and response history. |
+| Full local checklist QA-01 to QA-11 | Not run | Some scenarios, including the second-account and clipboard fallback checks, remain outside the smoke test. |
+| Hosted reviewer flow | Not run | Pending the Vercel deployment and reviewer credentials. |

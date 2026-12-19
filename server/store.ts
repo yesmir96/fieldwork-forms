@@ -1,0 +1,13 @@
+import type { Form } from '../src/model'
+
+export type StoredForm = { owner: string; document: string }
+
+export interface FormStore {
+  list(owner: string): Promise<string[]>
+  find(id: string): Promise<StoredForm | undefined>
+  insert(owner: string, form: Form): Promise<void>
+  replace(form: Form, previousDocument: string): Promise<boolean>
+  ownerForSession(token: string): Promise<string | null>
+  addSession(token: string, owner: string, expiresAt: number): Promise<void>
+  removeSession(token: string): Promise<void>
+}

@@ -1,0 +1,71 @@
+# Form builder design reference
+
+**Live preview**
+
+Keep it visible beside the editor on desktop so creators can check the respondent’s view while writing questions. On narrow screens, switch between Edit and Preview without losing draft changes.
+
+## Product and references
+
+The MVP helps small teams create a form, share it, and collect responses. The assignment requires login and form creation. Publishing and response review are proposed additions so the reviewer can try the complete workflow.
+
+- **Tally editor screenshot.** Use its white form surface, generous space between questions, large title, and clear primary action as visual cues.
+- **Systeme.io setup screenshot.** Use its visible labels, grouped inputs, and clear draft and next-step actions as interaction cues.
+- **Our editor.** Give the question list and respondent preview their own columns. Use one slim header for navigation, save status, and publishing.
+
+## Visual tokens
+
+| Role | Token | Value |
+| --- | --- | --- |
+| Workspace background | `--canvas` | `#F7F7F5` |
+| Paper and input surfaces | `--surface` | `#FFFFFF` |
+| Primary text and buttons | `--ink` | `#20201E` |
+| Helper text | `--text-muted` | `#5C5B56` |
+| Section dividers | `--divider` | `#E0DFDA` |
+| Field outlines | `--control-border` | `#87867E` |
+| Keyboard focus | `--focus` | `#3D3D39` |
+| Error text and outline | `--error` | `#9B2525` |
+
+Use Inter with a system sans-serif fallback. Set the form title at 32/40 px, section headings at 20/28 px, body text at 16/24 px, and labels and helper text at 14/20 px. Use spacing steps of 4, 8, 12, 16, 24, 32, and 48 px. Give controls an 8 px radius and a 44 px minimum target size. Use white text on charcoal primary buttons, a 2 px focus outline with a 2 px offset, and written labels alongside status or error colors.
+
+## Screen layout and behavior
+
+| Screen | Direction |
+| --- | --- |
+| Sign in | Narrow column with visible email and password labels. Put the demo credentials in the reviewer handoff. |
+| Forms | Simple list showing title, Draft, Published, or Unpublished status, and last edit. Use **New form** as the main action. |
+| Editor | Show the form title and description above its question list. Start with short text, long text, and single choice. Give each question a label, a required setting, and keyboard-accessible move and remove controls. |
+| Live preview | Use the same React renderer as the public form. Show draft changes immediately. Allow the creator to try validation here without recording a response. |
+| Published form | Use a single white column up to 600 px wide. Keep labels visible, show validation beside the affected question, and display a confirmation after submission. |
+| Responses | Show a useful empty state before the first response, then a simple dated list with each submission’s answers available on selection. |
+
+At 1024 px and wider, use two columns with a 32 px gap in a container capped at 1280 px. Keep the editing column slightly wider. Below 1024 px, use one pane at a time with clearly labeled Edit and Preview controls. At 390 px, use 16 px side padding and let the header wrap. Keep Publish reachable without covering the content.
+
+## Editor interaction
+
+- Put the question list, Add question, and question settings in the left column. Reserve the right column for the persistent respondent preview. Keep form-level actions in the header and sharing actions together.
+- Give each action one clear location. Use one save status near the header. Question labels appear in the preview as respondents will see them.
+- Show an error when the user leaves an invalid field or attempts an action that requires it. Place the message beside the affected field or action, explain how to fix it, and clear it after correction. For a failed save, use the save status area and offer Retry there.
+- Use descriptive link labels. **Open form** navigates to the public URL. **Copy link** copies that same URL and confirms the result beside the sharing controls.
+
+## Example form for the deck and demo
+
+**Workshop feedback**
+
+- How useful was the workshop? Single choice, required. Options are Very useful, Somewhat useful, and Not useful.
+- What should we improve? Long text, optional.
+
+## Publishing controls
+
+- **Publish** makes the form available at a public URL. Show **Copy link** and **Open form** after success. Confirm successful copying with **Link copied**. Keep the URL selectable if clipboard access fails.
+- **Publish changes** updates the public form. Draft edits stay in the editor and live preview until the owner publishes them.
+- **Unpublish** is available from the published form’s actions. Confirm that the public form will stop accepting submissions before applying the change. The public URL then shows **This form is no longer accepting responses**. The owner can continue editing the draft and viewing existing responses.
+
+## Acceptance checks
+
+- A reviewer can sign in, create the example form, and see each editor change reflected in the always-visible desktop preview.
+- The editor reports Saving, Saved, or Couldn’t save. A failed save leaves the draft available for retry.
+- A respondent can open the published URL without signing in, correct a required-field error, and submit successfully.
+- The owner can see the submitted answers in Responses.
+- The owner can copy the public URL after publishing, then unpublish the form. Reopening the URL shows the closed state. A respondent who already has the form open cannot submit after it closes, and existing responses remain visible to the owner.
+- At 390 px, users can edit, preview, publish, and submit without horizontal scrolling.
+- The full flow works with a keyboard. Labels, focus indicators, and error text remain visible.
