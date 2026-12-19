@@ -17,12 +17,46 @@ An owner SHALL be able to create and reopen a draft, edit its title and descript
 
 ### Requirement: Draft save feedback
 
-The editor SHALL report save progress and failures and preserve unsaved edits for retry while the editing session remains open.
+The editor SHALL report save status beneath Save draft and preserve unsaved edits for retry while the editing session remains open.
+
+#### Scenario: Save succeeds
+
+- **WHEN** the draft save succeeds
+- **THEN** the editor shows Saved beneath Save draft
 
 #### Scenario: Save fails
 
 - **WHEN** the draft save fails
 - **THEN** the editor displays a retryable error and keeps the current edits available
+
+### Requirement: Confirm draft removals
+
+The editor SHALL ask for confirmation before removing a question or choice option.
+
+#### Scenario: Cancel removal
+
+- **WHEN** the owner cancels the removal prompt
+- **THEN** the question or option remains in the draft
+
+#### Scenario: Confirm removal
+
+- **WHEN** the owner confirms removal
+- **THEN** the question or option is removed from the draft and the live preview updates
+
+### Requirement: Undo and redo draft edits
+
+The editor SHALL allow Undo and Redo for draft changes while it remains open. Undo and Redo SHALL update the live preview. The saved draft and the published version SHALL change only after their respective save or publish actions.
+
+#### Scenario: Undo a confirmed removal
+
+- **WHEN** the owner removes a question or option and selects Undo
+- **THEN** the removed item returns in its original position
+- **AND** Redo removes it again
+
+#### Scenario: Edit after undoing
+
+- **WHEN** the owner makes a new draft edit after using Undo
+- **THEN** the earlier redo choices become unavailable
 
 ### Requirement: Responsive live preview
 

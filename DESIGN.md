@@ -43,7 +43,9 @@ At 1024 px and wider, use two columns with a 32 px gap in a container capped at 
 ## Editor interaction
 
 - Put the question list, Add question, and question settings in the left column. Reserve the right column for the persistent respondent preview. Keep form-level actions in the header and sharing actions together.
-- Give each action one clear location. Use one save status near the header. Question labels appear in the preview as respondents will see them.
+- Give each action one clear location. Show a single save status beneath **Save draft**. Question labels appear in the preview as respondents will see them.
+- Place **Undo** and **Redo** beside the editor tabs. Keep the draft history available while this editor is open, including after saves and publishes. Draft history changes update the preview.
+- Confirm before removing a question or choice option. Name what will be removed, focus **Cancel** first, and allow Undo after removal.
 - Show an error when the user leaves an invalid field or attempts an action that requires it. Place the message beside the affected field or action, explain how to fix it, and clear it after correction. For a failed save, use the save status area and offer Retry there.
 - Use descriptive link labels. **Open form** navigates to the public URL. **Copy link** copies that same URL and confirms the result beside the sharing controls.
 
@@ -56,8 +58,8 @@ At 1024 px and wider, use two columns with a 32 px gap in a container capped at 
 
 ## Publishing controls
 
-- **Publish** makes the form available at a public URL. Show **Copy link** and **Open form** after success. Confirm successful copying with **Link copied**. Keep the URL selectable if clipboard access fails.
-- **Publish changes** updates the public form. Draft edits stay in the editor and live preview until the owner publishes them.
+- **Publish** makes the form available at a public URL. Open the menu beneath the publish button after success. Group **Copy link**, **Open form**, and **Unpublish** there. Confirm successful copying with **Link copied** and keep the URL selectable if clipboard access fails.
+- **Publish changes** updates the public form and reopens the same menu. Draft edits stay in the editor and live preview until the owner publishes them.
 - **Unpublish** is available from the published form’s actions. Confirm that the public form will stop accepting submissions before applying the change. The public URL then shows **This form is no longer accepting responses**. The owner can continue editing the draft and viewing existing responses.
 
 ## Acceptance checks

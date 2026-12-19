@@ -8,11 +8,11 @@ Give owners control over which form version is publicly available and when respo
 
 ### Requirement: Publish and share
 
-The system SHALL publish a valid draft at a public URL and group Copy link and Open form together. Both actions SHALL use the same public URL. Publishing SHALL require a title, at least one labeled question, and at least two distinct nonempty options for each single-choice question.
+The system SHALL publish a valid draft at a public URL and group Copy link, Open form, and Unpublish in a menu beneath Publish or Publish changes. Copy link and Open form SHALL use the same public URL. Publishing SHALL require a title, at least one labeled question, and at least two distinct nonempty options for each single-choice question.
 
 #### Scenario: Publish and copy
 
-- **WHEN** the owner publishes a valid draft and selects Copy link
+- **WHEN** the owner publishes a valid draft and selects Copy link from the menu beneath the publish button
 - **THEN** the system copies the public URL and confirms the copy
 - **AND** the link works for a signed-out respondent
 
@@ -34,6 +34,7 @@ The system SHALL serve the last published version at the public URL while the ow
 
 - **WHEN** the owner edits a question in a published form and saves the draft
 - **THEN** the public URL continues showing the previously published question until Publish changes succeeds
+- **AND** the sharing menu beneath Publish changes opens after success
 
 ### Requirement: Unpublish a form
 
