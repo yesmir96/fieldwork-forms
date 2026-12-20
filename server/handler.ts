@@ -62,7 +62,7 @@ export function createHandler(store: FormStore, configuration: Configuration) {
       .find(part => part.startsWith(sessionKey + '='))?.slice(sessionKey.length + 1)
     const token = rawToken && z.uuid().safeParse(rawToken).success ? sessionDigest(rawToken) : ''
     if (method !== 'GET' && req.headers['sec-fetch-site'] === 'cross-site') {
-      return send(res, 403, { message: 'Open Shory directly and try again.' })
+      return send(res, 403, { message: 'Open Shorty directly and try again.' })
     }
     if (resource === 'session' && path.length === 1) {
       if (method === 'GET') {
@@ -176,7 +176,7 @@ export function createHandler(store: FormStore, configuration: Configuration) {
 
   return (req: Request, res: ServerResponse) => {
     return handle(req, res).catch(error => {
-      console.error('Shory API:', error)
+      console.error('Shorty API:', error)
       if (!res.headersSent && !res.destroyed) send(res, 500, { message: 'Something went wrong. Try again.' })
     })
   }

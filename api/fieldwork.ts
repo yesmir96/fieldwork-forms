@@ -24,5 +24,5 @@ export default function fieldworkApi(req: IncomingMessage, res: ServerResponse) 
     return handler(req, res)
   }
   res.writeHead(503, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
-  res.end(JSON.stringify({ message: 'Shory needs a database and reviewer credentials before it can open.' }))
+  res.end(JSON.stringify({ message: 'Shorty needs a database and reviewer credentials before it can open.' }))
 }

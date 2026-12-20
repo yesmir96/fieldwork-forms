@@ -13,7 +13,7 @@ const date = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric'
 const path = window.location.pathname.split('/').filter(Boolean)
 
 function Brand() {
-  return <a className="brand" href="/"><img className="brand-mark" src="/shory-mark.png" alt="" width={32} height={32} />Shory</a>
+  return <a className="brand" href="/"><img className="brand-mark" src="/shorty-mark.png" alt="" width={32} height={32} />Shorty</a>
 }
 
 function Notice({ title, children }: { title: string; children?: React.ReactNode }) {

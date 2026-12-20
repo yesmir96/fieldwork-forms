@@ -1,6 +1,6 @@
-# Shory
+# Shorty
 
-Shory is a React and TypeScript form builder for small teams collecting feedback. The editor keeps question controls beside a live preview on desktop. Owners can save drafts, publish a public link, review responses, and close a form while keeping its response history.
+Shorty is a React and TypeScript form builder for small teams collecting feedback. The editor keeps question controls beside a live preview on desktop. Owners can save drafts, publish a public link, review responses, and close a form while keeping its response history.
 
 ## Run locally
 
