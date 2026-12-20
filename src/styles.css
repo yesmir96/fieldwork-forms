@@ -59,7 +59,10 @@ button svg, a svg { flex: none; }
 .heading-row { justify-content: space-between; }
 .heading-name { flex-wrap: wrap; min-width: 0; gap: 10px; }
 .heading-row p { margin-top: 10px; }
-.forms-list { margin-top: 30px; background: var(--surface); border: 1px solid var(--divider); border-radius: 12px; overflow: hidden; }
+.forms-controls { display: flex; justify-content: space-between; gap: 16px; margin-top: 24px; }
+.forms-controls label { display: grid; gap: 5px; color: var(--text-muted); font-size: 13px; font-weight: 620; }
+.forms-controls select { min-height: 44px; min-width: 120px; padding-inline: 10px; color: var(--ink); font: inherit; background: var(--surface); border: 1px solid var(--control-border); border-radius: 8px; }
+.forms-list { margin-top: 12px; background: var(--surface); border: 1px solid var(--divider); border-radius: 12px; overflow: hidden; }
 .form-list-item { display: flex; align-items: center; }
 .form-list-item + .form-list-item { border-top: 1px solid var(--divider); }
 .form-list-item > .icon-button { margin-inline: 4px 12px; }
@@ -227,7 +230,7 @@ dialog::backdrop { background: #23232165; }
   .history-controls { padding-inline-start: 4px; }
   .responses-link { padding-inline: 8px; }
   .forms-workspace { padding-top: 36px; }
-  .forms-list { margin-top: 22px; }
+  .forms-controls { margin-top: 20px; }
   .form-row { gap: 10px; padding-inline: 12px; }
   .form-list-item > .icon-button { margin-inline: 0 6px; }
   .row-arrow { display: none; }

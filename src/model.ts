@@ -26,6 +26,7 @@ export type Form = {
   draft: Draft
   publication: Published | null
   wasPublished: boolean
+  createdAt?: string
   updatedAt: string
   responses: ResponseEntry[]
 }

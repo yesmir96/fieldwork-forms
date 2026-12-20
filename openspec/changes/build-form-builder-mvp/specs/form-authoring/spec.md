@@ -15,6 +15,15 @@ An owner SHALL be able to create and reopen a draft, edit its title and descript
 - **WHEN** autosave completes for a titled form with free-text, single-choice, and multiple-choice questions
 - **THEN** reopening it from Forms shows the saved details, options, field order, and required settings
 
+### Requirement: Sort and filter forms
+
+The Forms list SHALL default to All forms sorted by Last edited. The owner SHALL be able to filter the list to Draft or Published and sort it by A–Z, Last edited, or Last created.
+
+#### Scenario: Sort a filtered list by creation date
+
+- **WHEN** the owner selects Draft and sorts by Last created
+- **THEN** the list shows only drafts, with the newest creation dates first and forms with unknown creation dates at the end
+
 ### Requirement: Delete a form
 
 An owner SHALL be able to permanently delete a form from the Forms list after confirming the form name and the effect on its responses and public link. The system SHALL allow only the owner to delete the form.

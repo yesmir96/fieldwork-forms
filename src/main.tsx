@@ -12,6 +12,16 @@ import './styles.css'
 
 const date = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 const path = window.location.pathname.split('/').filter(Boolean)
+const titleOrder = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true })
+const formTitle = (form: Form) => form.draft.title.trim() || 'Untitled form'
+const latestEditedFirst = (a: Form, b: Form) => b.updatedAt.localeCompare(a.updatedAt)
+const formOrder = {
+  title: (a: Form, b: Form) => titleOrder.compare(formTitle(a), formTitle(b)) || latestEditedFirst(a, b),
+  updatedAt: latestEditedFirst,
+  createdAt: (a: Form, b: Form) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '') || latestEditedFirst(a, b),
+}
+type FormSort = keyof typeof formOrder
+type FormFilter = 'All' | ReturnType<typeof status>
 
 function Brand() {
   return <a className="brand" href="/"><img className="brand-mark" src="/shorty-mark.png" alt="" width={32} height={32} />Shorty</a>
@@ -71,6 +81,8 @@ function SignIn({ demo, onSignIn }: { demo: boolean; onSignIn: (owner: string) =
 
 function Forms() {
   const [forms, setForms] = useState<Form[]>([])
+  const [sortBy, setSortBy] = useState<FormSort>('updatedAt')
+  const [filter, setFilter] = useState<FormFilter>('All')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
@@ -80,9 +92,12 @@ function Forms() {
   const [announcement, setAnnouncement] = useState('')
   const deleteDialog = useRef<HTMLDialogElement>(null)
   const newFormButton = useRef<HTMLButtonElement>(null)
+  const statusSelect = useRef<HTMLSelectElement>(null)
+  const showAllButton = useRef<HTMLButtonElement>(null)
+  const visibleForms = forms.filter(form => filter === 'All' || status(form) === filter).sort(formOrder[sortBy])
 
   useEffect(() => {
-    api<Form[]>('/forms').then(result => setForms(result.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))))
+    api<Form[]>('/forms').then(setForms)
       .catch(error => setError(message(error))).finally(() => setLoading(false))
   }, [])
 
@@ -116,15 +131,15 @@ function Forms() {
     } finally {
       setDeleting(false)
     }
-    const index = forms.findIndex(form => form.id === deleteTarget.id)
-    const nextForm = forms[index + 1] ?? forms[index - 1]
+    const index = visibleForms.findIndex(form => form.id === deleteTarget.id)
+    const nextForm = visibleForms[index + 1] ?? visibleForms[index - 1]
     setForms(current => current.filter(form => form.id !== deleteTarget.id))
     deleteDialog.current?.close()
     setAnnouncement('Form deleted.')
     requestAnimationFrame(() => {
       const nextLink = nextForm && document.getElementById('form-link-' + nextForm.id)
       if (nextLink) nextLink.focus()
-      else newFormButton.current?.focus()
+      else (showAllButton.current ?? newFormButton.current)?.focus()
     })
   }
 
@@ -134,14 +149,37 @@ function Forms() {
         <button className="primary" ref={newFormButton} disabled={pending} onClick={() => void create()}><Plus size={18} /> {pending ? 'Creating…' : 'New form'}</button>
       </div>
       {error && <p className="field-error" role="alert">{error}</p>}
-      {loading ? <p className="muted">Loading forms…</p> : forms.length ? (
+      {!!forms.length && (
+        <div className="forms-controls">
+          <label>Status
+            <select ref={statusSelect} value={filter} onChange={event => setFilter(event.target.value as FormFilter)}>
+              <option value="All">All</option>
+              <option value="Draft">Draft</option>
+              <option value="Published">Published</option>
+            </select>
+          </label>
+          <label>Sort by
+            <select value={sortBy} onChange={event => setSortBy(event.target.value as FormSort)}>
+              <option value="title">A–Z</option>
+              <option value="updatedAt">Last edited</option>
+              <option value="createdAt">Last created</option>
+            </select>
+          </label>
+        </div>
+      )}
+      {loading ? <p className="muted">Loading forms…</p> : visibleForms.length ? (
         <div className="forms-list">
-          {forms.map(form => {
-            const title = form.draft.title.trim() || 'Untitled form'
+          {visibleForms.map(form => {
+            const title = formTitle(form)
+            const sortingByCreation = sortBy === 'createdAt'
+            const timestamp = sortingByCreation ? form.createdAt : form.updatedAt
+            const dateLabel = sortingByCreation ? 'Created' : 'Edited'
             return <div className="form-list-item" key={form.id}>
               <a href={'/forms/' + form.id} id={'form-link-' + form.id} className="form-row">
                 <span className="row-icon"><FileText size={21} strokeWidth={1.6} aria-hidden="true" /></span>
-                <span className="row-main"><strong>{title}</strong><span>Edited {date.format(new Date(form.updatedAt))}</span></span>
+                <span className="row-main"><strong>{title}</strong><span>{timestamp
+                  ? <time dateTime={timestamp}>{dateLabel} {date.format(new Date(timestamp))}</time>
+                  : 'Creation date unavailable'}</span></span>
                 <span className={'status-pill ' + status(form).toLowerCase()}><i />{status(form)}</span>
                 <ArrowRight className="row-arrow" size={17} aria-hidden="true" />
               </a>
@@ -152,6 +190,15 @@ function Forms() {
               }}><Trash2 size={17} aria-hidden="true" /></button>
             </div>
           })}
+        </div>
+      ) : forms.length ? (
+        <div className="empty-state">
+          <span className="symbol" aria-hidden="true"><FileText size={22} /></span>
+          <h2>No {filter.toLowerCase()} forms</h2>
+          <button className="secondary" type="button" ref={showAllButton} onClick={() => {
+            setFilter('All')
+            statusSelect.current?.focus()
+          }}>Show all forms</button>
         </div>
       ) : <div className="empty-state"><span className="symbol"><FileText size={22} /></span><h2>No forms yet</h2><p>Create a form to start collecting responses.</p></div>}
       <span className="sr-only" role="status">{announcement}</span>

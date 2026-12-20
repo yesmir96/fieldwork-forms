@@ -32,7 +32,7 @@ Use Inter with a system sans-serif fallback. Set the form title at 32/40 px, sec
 | Screen | Direction |
 | --- | --- |
 | Sign in | Narrow column with visible email and password labels. Put the demo credentials in the reviewer handoff. |
-| Forms | Simple list showing title, Draft or Published status, and last edit. Use **New form** as the main action. Put a delete button beside each form and confirm with the form name before deleting it. |
+| Forms | Show the title, status, and date for each form. Default to All forms sorted by Last edited. Offer Draft and Published filters and A–Z and Last created sorting. Use **New form** as the main action. Put a delete button beside each form and confirm with the form name before deleting it. |
 | Editor | Show the form title and description above its question list. Offer Free text, Single choice, and Multiple choice with a distinct icon for each. Give each question a label, a required setting, and keyboard-accessible move and remove controls. |
 | Live preview | Use the same React renderer as the public form. Show draft changes immediately. Allow the creator to try validation here without recording a response. |
 | Published form | Use a single white column up to 600 px wide. Keep labels visible, show validation beside the affected question, and display a confirmation after submission. |

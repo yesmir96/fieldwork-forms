@@ -16,7 +16,8 @@ const responseSchema = z.object({
 })
 
 export function newForm(draft: Draft = { title: 'Untitled form', description: '', questions: [] }): Form {
-  return { id: randomUUID(), draft, publication: null, wasPublished: false, updatedAt: new Date().toISOString(), responses: [] }
+  const createdAt = new Date().toISOString()
+  return { id: randomUUID(), draft, publication: null, wasPublished: false, createdAt, updatedAt: createdAt, responses: [] }
 }
 
 function send(res: ServerResponse, status: number, data: unknown) {
