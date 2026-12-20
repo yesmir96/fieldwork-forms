@@ -426,9 +426,21 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
       </div>
 
       <div className="editor-navigation">
-        <div className="view-tabs" role="group" aria-label="Form design">
-          <button className={view === 'form' ? 'selected' : ''} onClick={() => openDesigner('form')} aria-pressed={view === 'form'}>Form</button>
-          <button className={view === 'thank-you' ? 'selected' : ''} onClick={() => openDesigner('thank-you')} aria-pressed={view === 'thank-you'}>Thank you</button>
+        <div className="editor-design-controls">
+          <div className="view-tabs" role="group" aria-label="Form design">
+            <button className={view === 'form' ? 'selected' : ''} onClick={() => openDesigner('form')} aria-pressed={view === 'form'}>Form</button>
+            <button className={view === 'thank-you' ? 'selected' : ''} onClick={() => openDesigner('thank-you')} aria-pressed={view === 'thank-you'}>Thank you</button>
+          </div>
+          {view !== 'responses' && <div className="history-controls" role="group" aria-label="Draft history">
+            <button className="icon-button" type="button" aria-label="Undo" title="Undo draft edit"
+              aria-keyshortcuts="Control+Z Meta+Z" aria-disabled={!history.past.length} onClick={() => stepHistory('undo')}>
+              <Undo2 size={16} aria-hidden="true" />
+            </button>
+            <button className="icon-button" type="button" aria-label="Redo" title="Redo draft edit"
+              aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y" aria-disabled={!history.future.length} onClick={() => stepHistory('redo')}>
+              <Redo2 size={16} aria-hidden="true" />
+            </button>
+          </div>}
         </div>
         <button type="button" className="quiet responses-link" aria-pressed={view === 'responses'} onClick={() => void responses()}>
           <BarChart3 size={17} aria-hidden="true" /> Responses
@@ -446,19 +458,7 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
           <div className="editor-columns" data-pane={pane}>
             <section className="edit-pane" aria-label={view === 'form' ? 'Edit form' : 'Edit thank you'} onBlur={() => dispatchDraft({ type: 'end-edit' })}>
               <div className="form-details">
-                <div className="details-heading">
-                  <h2>{view === 'form' ? 'Form details' : 'Confirmation message'}</h2>
-                  <div className="history-controls" role="group" aria-label="Draft history">
-                    <button className="icon-button" type="button" aria-label="Undo" title="Undo"
-                      aria-keyshortcuts="Control+Z Meta+Z" aria-disabled={!history.past.length} onClick={() => stepHistory('undo')}>
-                      <Undo2 size={16} aria-hidden="true" />
-                    </button>
-                    <button className="icon-button" type="button" aria-label="Redo" title="Redo"
-                      aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y" aria-disabled={!history.future.length} onClick={() => stepHistory('redo')}>
-                      <Redo2 size={16} aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
+                <h2>{view === 'form' ? 'Form details' : 'Confirmation message'}</h2>
                 {view === 'form' ? <>
                   <label className="editor-field"><span>Form title</span>
                     <input id="form-title" value={draft.title} placeholder="Untitled form" maxLength={120}

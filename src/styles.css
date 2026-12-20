@@ -85,15 +85,16 @@ button svg, a svg { flex: none; }
 .save-note.save-error { color: var(--error); }
 .heading-error { text-align: right; }
 .editor-navigation { justify-content: space-between; border-bottom: 1px solid var(--divider); min-height: 50px; }
+.editor-design-controls { display: flex; align-items: center; align-self: stretch; gap: 12px; }
 .view-tabs { display: flex; gap: 18px; align-self: stretch; }
 .view-tabs button, .mobile-panes button { background: transparent; border: 0; color: var(--text-muted); font-size: 14px; font-weight: 620; min-height: 44px; padding: 0 3px; }
 .view-tabs button { border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .view-tabs button.selected { border-bottom-color: var(--ink); color: var(--ink); }
-.responses-link { margin-bottom: 3px; }
+.responses-link { margin-bottom: 3px; margin-inline-start: auto; }
 .responses-link[aria-pressed="true"] { background: var(--soft); color: var(--ink); }
-.details-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.details-heading h2 { font-size: 17px; }
-.history-controls { display: flex; flex: none; }
+.form-details > h2 { font-size: 17px; }
+.history-controls { display: flex; flex: none; position: relative; padding-inline-start: 8px; }
+.history-controls::before { content: ''; position: absolute; inset-block: 10px; inset-inline-start: 0; border-inline-start: 1px solid var(--divider); }
 .history-controls button[aria-disabled="true"] { opacity: .48; cursor: default; background: transparent; }
 .publish-control { position: relative; }
 .publish-buttons { display: flex; }
@@ -220,7 +221,11 @@ dialog::backdrop { background: #23232165; }
   .form-actions .primary, .form-actions .secondary { padding-inline: 9px; }
   .publish-control { margin-left: auto; }
   .heading-error { text-align: left; }
-  .editor-navigation { flex-wrap: wrap; }
+  .editor-navigation { flex-wrap: wrap; gap: 4px 6px; }
+  .editor-design-controls { gap: 6px; }
+  .view-tabs { gap: 10px; }
+  .history-controls { padding-inline-start: 4px; }
+  .responses-link { padding-inline: 8px; }
   .forms-workspace { padding-top: 36px; }
   .forms-list { margin-top: 22px; }
   .form-row { gap: 10px; padding-inline: 12px; }
