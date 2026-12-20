@@ -1,4 +1,4 @@
-import { ArrowRight, Eye, EyeOff, FileText, LogOut, Plus, Trash2 } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, FileText, LogOut, Plus, Trash2, TriangleAlert } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, Ref } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -155,12 +155,13 @@ function Forms() {
         </div>
       ) : <div className="empty-state"><span className="symbol"><FileText size={22} /></span><h2>No forms yet</h2><p>Create a form to start collecting responses.</p></div>}
       <span className="sr-only" role="status">{announcement}</span>
-      <dialog ref={deleteDialog} aria-labelledby="delete-form-title" aria-describedby="delete-form-description"
+      <dialog ref={deleteDialog} aria-labelledby="delete-form-title" aria-describedby="delete-form-description delete-form-warning"
         onClose={() => setDeleteTarget(null)} onCancel={event => { if (deleting) event.preventDefault() }}>
         <div className="dialog-content">
-          <span className="symbol" aria-hidden="true"><Trash2 size={22} /></span>
+          <span className="symbol warning-symbol" aria-hidden="true"><TriangleAlert size={22} /></span>
           <h2 id="delete-form-title">Delete form?</h2>
-          <p id="delete-form-description">Deleting <strong>{deleteTarget?.title}</strong> permanently removes the form and its responses. Its public link will stop working.</p>
+          <p id="delete-form-description"><strong>{deleteTarget?.title}</strong> and its responses will be deleted. Its public link will stop working.</p>
+          <p id="delete-form-warning"><strong>This action can’t be undone.</strong></p>
           {deleteError && <p className="field-error" role="alert">{deleteError}</p>}
           <div className="dialog-actions">
             <button type="button" className="secondary" disabled={deleting} onClick={() => deleteDialog.current?.close()}>Cancel</button>

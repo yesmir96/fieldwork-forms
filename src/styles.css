@@ -197,6 +197,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: #2d2d29; width: 16px
 dialog { width: min(calc(100% - 32px), 420px); border: 1px solid var(--divider); border-radius: 14px; padding: 0; color: var(--ink); }
 dialog::backdrop { background: #23232165; }
 .dialog-content { padding: 24px; display: grid; gap: 12px; }
+.dialog-content .warning-symbol { background: #fbeaea; color: var(--error); }
 .dialog-content p { color: var(--text-muted); overflow-wrap: anywhere; }
 .dialog-content p.field-error { color: var(--error); }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
