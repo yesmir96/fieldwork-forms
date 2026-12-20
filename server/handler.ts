@@ -157,6 +157,7 @@ export function createHandler(store: FormStore, configuration: Configuration) {
             questions: form.draft.questions.map(question => ({
               ...question, label: question.label.trim(), options: question.options.map(option => option.trim()),
             })),
+            thankYou: form.draft.thankYou,
           }
           form.publication = { revision: randomUUID(), draft }
           form.wasPublished = true

@@ -15,6 +15,7 @@ export const draftSchema = z.object({
   title: z.string().max(120),
   description: z.string().max(1200),
   questions: z.array(question).max(50),
+  thankYou: z.object({ title: z.string().max(120), message: z.string().max(1200) }).optional(),
 }).refine(({ questions }) => new Set(questions.map(({ id }) => id)).size === questions.length)
 export type Draft = z.infer<typeof draftSchema>
 export type Question = z.infer<typeof question>
@@ -30,6 +31,17 @@ export type Form = {
 }
 export type Answers = Record<string, string>
 export type Errors = Record<string, string>
+export const defaultThankYou = {
+  title: 'Thanks for responding.',
+  message: 'Your response has been submitted.',
+}
+
+export function thankYouText(draft: Draft) {
+  return {
+    title: draft.thankYou?.title.trim() || defaultThankYou.title,
+    message: draft.thankYou?.message.trim() || defaultThankYou.message,
+  }
+}
 export const status = (form: Form) => form.publication ? 'Published' : form.wasPublished ? 'Unpublished' : 'Draft'
 
 export function publicationErrors(draft: Draft): Errors {

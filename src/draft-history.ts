@@ -26,7 +26,8 @@ export function updateDraftHistory(history: DraftHistory, action: DraftAction): 
       if (
         present.title === history.present.title &&
         present.description === history.present.description &&
-        present.questions === history.present.questions
+        present.questions === history.present.questions &&
+        present.thankYou === history.present.thankYou
       ) return history
 
       const group = action.group ?? null

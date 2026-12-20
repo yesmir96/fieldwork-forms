@@ -1,11 +1,15 @@
-import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, CircleHelp, ClipboardList, ExternalLink, Eye, EyeOff, Link2, List, Plus, Redo2, Text, Trash2, Type, Undo2 } from 'lucide-react'
+import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
+import type { DragEndEvent } from '@dnd-kit/core'
+import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { ArrowLeft, BarChart3, Check, ChevronDown, CircleHelp, ClipboardList, ExternalLink, Eye, EyeOff, GripVertical, Link2, List, Plus, Redo2, Text, Trash2, Type, Undo2 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { api, ApiError, message } from './api'
 import { createDraftHistory, updateDraftHistory } from './draft-history'
-import { publicationErrors, status, types } from './model'
+import { defaultThankYou, publicationErrors, status, types } from './model'
 import type { Draft, Errors, Form, Question } from './model'
-import { Respondent } from './respondent'
+import { Respondent, ThankYou } from './respondent'
 
 const icons = { short: Type, long: Text, choice: List }
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
@@ -16,26 +20,33 @@ type Confirmation =
   | { type: 'option'; field: Question; optionIndex: number }
   | { type: 'unpublish' }
 
-function QuestionCard({ field, index, count, errors, onChange, onMove, onRemove, onRemoveOption }: {
+function QuestionCard({ field, index, count, errors, onChange, onRemove, onRemoveOption }: {
   field: Question
   index: number
   count: number
   errors: Errors
   onChange: (field: Question, group?: string) => void
-  onMove: (direction: number) => void
   onRemove: () => void
   onRemoveOption: (index: number) => void
 }) {
+  const sortable = useSortable({ id: field.id, disabled: count < 2 })
   const Icon = icons[field.type]
   const labelError = errors[field.id]
   const optionError = errors[field.id + '-options']
   return (
-    <section className="question-card" aria-label={'Question ' + (index + 1)}>
+    <section ref={sortable.setNodeRef} className={sortable.isDragging ? 'question-card dragging' : 'question-card'}
+      style={{ transform: CSS.Translate.toString(sortable.transform), transition: sortable.transition }}
+      aria-label={'Question ' + (index + 1)}>
       <div className="question-toolbar">
-        <span className="field-type"><Icon size={15} /> {types[field.type]}</span>
+        <div className="question-kind">
+          <button ref={sortable.setActivatorNodeRef} type="button" className="icon-button drag-handle"
+            {...sortable.attributes} {...sortable.listeners}
+            aria-label={'Reorder question ' + (index + 1)} title="Drag to reorder">
+            <GripVertical size={19} aria-hidden="true" />
+          </button>
+          <span className="field-type"><Icon size={15} /> {types[field.type]}</span>
+        </div>
         <div className="question-tools">
-          <button type="button" className="icon-button" aria-label={`Move question ${index + 1} up`} title="Move up" aria-disabled={index === 0} onClick={() => onMove(-1)}><ArrowUp size={16} /></button>
-          <button type="button" className="icon-button" aria-label={`Move question ${index + 1} down`} title="Move down" aria-disabled={index === count - 1} onClick={() => onMove(1)}><ArrowDown size={16} /></button>
           <button type="button" className="icon-button remove" aria-label={`Remove question ${index + 1}`} title="Remove question" onClick={onRemove}><Trash2 size={16} /></button>
         </div>
       </div>
@@ -84,13 +95,17 @@ export function Editor({ initial }: { initial: Form }) {
   const [remoteErrors, setRemoteErrors] = useState<Errors>({})
   const [sharing, setSharing] = useState<'idle' | 'copied' | 'fallback'>('idle')
   const [publishMenuOpen, setPublishMenuOpen] = useState(false)
-  const [view, setView] = useState<'editor' | 'responses'>('editor')
+  const [view, setView] = useState<'form' | 'thank-you' | 'responses'>('form')
   const [responseMessage, setResponseMessage] = useState('')
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const publishControl = useRef<HTMLDivElement>(null)
   const publishButton = useRef<HTMLButtonElement>(null)
   const publishOptions = useRef<HTMLButtonElement>(null)
+  const reorderSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
   const isDirty = JSON.stringify(draft) !== JSON.stringify(form.draft)
   const saveError = isDirty && failure?.action === 'save' ? failure.detail : ''
   const errors = showValidation ? { ...remoteErrors, ...publicationErrors(draft) } : {}
@@ -141,7 +156,7 @@ export function Editor({ initial }: { initial: Form }) {
 
   function handleUndoShortcut(event: KeyboardEvent<HTMLElement>) {
     if (
-      view !== 'editor' || confirmation || event.defaultPrevented || event.altKey ||
+      view === 'responses' || confirmation || event.defaultPrevented || event.altKey ||
       event.nativeEvent.isComposing || (!event.ctrlKey && !event.metaKey)
     ) return
     if (event.target instanceof Element && event.target.closest('.preview-pane, .publish-menu')) return
@@ -169,12 +184,11 @@ export function Editor({ initial }: { initial: Form }) {
     requestAnimationFrame(() => document.getElementById(focusId)?.focus())
   }
 
-  function move(index: number, direction: number) {
-    const questions = [...draft.questions]
-    const target = index + direction
-    if (target < 0 || target >= questions.length) return
-    ;[questions[index], questions[target]] = [questions[target], questions[index]]
-    patch({ questions })
+  function reorder({ active, over }: DragEndEvent) {
+    if (!over || active.id === over.id) return
+    const from = draft.questions.findIndex(question => question.id === active.id)
+    const to = draft.questions.findIndex(question => question.id === over.id)
+    if (from >= 0 && to >= 0) patch({ questions: arrayMove(draft.questions, from, to) })
   }
 
   function add(type: Question['type']) {
@@ -192,6 +206,7 @@ export function Editor({ initial }: { initial: Form }) {
       setPane('edit')
       const validation = publicationErrors(draft)
       if (Object.keys(validation).length) {
+        setView('form')
         requestAnimationFrame(() => {
           const first = Object.keys(validation)[0]
           const id = first === 'title' ? 'form-title' : first === 'questions' ? 'question-types' : 'edit-' + first.replace(/-options$/, '')
@@ -245,6 +260,15 @@ export function Editor({ initial }: { initial: Form }) {
     } catch (error) {
       setResponseMessage(message(error))
     }
+  }
+
+  function openDesigner(next: 'form' | 'thank-you') {
+    setPane('edit')
+    setView(next)
+  }
+
+  function editThankYou(field: 'title' | 'message', value: string) {
+    patch({ thankYou: { title: '', message: '', ...draft.thankYou, [field]: value } }, 'thank-you-' + field)
   }
 
   return (
@@ -315,66 +339,98 @@ export function Editor({ initial }: { initial: Form }) {
       </div>
 
       <div className="editor-navigation">
-        <div className="view-tabs" aria-label="Form workspace">
-          <button className={view === 'editor' ? 'selected' : ''} onClick={() => setView('editor')} aria-pressed={view === 'editor'}>Editor</button>
-          <button className={view === 'responses' ? 'selected' : ''} onClick={() => void responses()} aria-pressed={view === 'responses'}>Responses</button>
+        <div className="view-tabs" role="group" aria-label="Form design">
+          <button className={view === 'form' ? 'selected' : ''} onClick={() => openDesigner('form')} aria-pressed={view === 'form'}>Form</button>
+          <button className={view === 'thank-you' ? 'selected' : ''} onClick={() => openDesigner('thank-you')} aria-pressed={view === 'thank-you'}>Thank you</button>
         </div>
-        {view === 'editor' && (
-          <div className="history-controls" role="group" aria-label="Draft history">
-            <button className="quiet" type="button" aria-label="Undo" title="Undo"
-              aria-keyshortcuts="Control+Z Meta+Z" aria-disabled={!history.past.length} onClick={() => stepHistory('undo')}>
-              <Undo2 size={17} aria-hidden="true" /><span>Undo</span>
-            </button>
-            <button className="quiet" type="button" aria-label="Redo" title="Redo"
-              aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y" aria-disabled={!history.future.length} onClick={() => stepHistory('redo')}>
-              <Redo2 size={17} aria-hidden="true" /><span>Redo</span>
-            </button>
-          </div>
-        )}
+        <button type="button" className="quiet responses-link" aria-pressed={view === 'responses'} onClick={() => void responses()}>
+          <BarChart3 size={17} aria-hidden="true" /> Responses
+        </button>
       </div>
 
       {publishMenuOpen && sharing === 'copied' && <span className="sr-only" role="status">Public link copied.</span>}
 
-      {view === 'editor' ? (
+      {view !== 'responses' ? (
         <>
           <div className="mobile-panes" aria-label="Editor view">
             <button className={pane === 'edit' ? 'selected' : ''} aria-pressed={pane === 'edit'} onClick={() => setPane('edit')}>Edit</button>
             <button className={pane === 'preview' ? 'selected' : ''} aria-pressed={pane === 'preview'} onClick={() => setPane('preview')}>Preview</button>
           </div>
           <div className="editor-columns" data-pane={pane}>
-            <section className="edit-pane" aria-label="Edit form" onBlur={() => dispatchDraft({ type: 'end-edit' })}>
+            <section className="edit-pane" aria-label={view === 'form' ? 'Edit form' : 'Edit thank you'} onBlur={() => dispatchDraft({ type: 'end-edit' })}>
               <div className="form-details">
-                <label className="editor-field"><span>Form title</span>
-                  <input id="form-title" value={draft.title} placeholder="Untitled form" maxLength={120}
-                    aria-invalid={Boolean(errors.title)} aria-describedby={errors.title ? 'title-error' : undefined}
-                    onChange={event => patch({ title: event.target.value }, 'title')} />
-                </label>
-                {errors.title && <p className="field-error" id="title-error" role="alert">{errors.title}</p>}
-                <label className="editor-field"><span>Description</span>
-                  <textarea rows={2} maxLength={1200} value={draft.description} placeholder="Tell respondents what this form is for"
-                    onChange={event => patch({ description: event.target.value }, 'description')} />
-                </label>
+                <div className="details-heading">
+                  <h2>{view === 'form' ? 'Form details' : 'Confirmation message'}</h2>
+                  <div className="history-controls" role="group" aria-label="Draft history">
+                    <button className="icon-button" type="button" aria-label="Undo" title="Undo"
+                      aria-keyshortcuts="Control+Z Meta+Z" aria-disabled={!history.past.length} onClick={() => stepHistory('undo')}>
+                      <Undo2 size={16} aria-hidden="true" />
+                    </button>
+                    <button className="icon-button" type="button" aria-label="Redo" title="Redo"
+                      aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y" aria-disabled={!history.future.length} onClick={() => stepHistory('redo')}>
+                      <Redo2 size={16} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+                {view === 'form' ? <>
+                  <label className="editor-field"><span>Form title</span>
+                    <input id="form-title" value={draft.title} placeholder="Untitled form" maxLength={120}
+                      aria-invalid={Boolean(errors.title)} aria-describedby={errors.title ? 'title-error' : undefined}
+                      onChange={event => patch({ title: event.target.value }, 'title')} />
+                  </label>
+                  {errors.title && <p className="field-error" id="title-error" role="alert">{errors.title}</p>}
+                  <label className="editor-field"><span>Description</span>
+                    <textarea rows={2} maxLength={1200} value={draft.description} placeholder="Tell respondents what this form is for"
+                      onChange={event => patch({ description: event.target.value }, 'description')} />
+                  </label>
+                </> : <>
+                  <label className="editor-field"><span>Thank-you title</span>
+                    <input maxLength={120} value={draft.thankYou?.title ?? ''} placeholder={defaultThankYou.title}
+                      onChange={event => editThankYou('title', event.target.value)} />
+                  </label>
+                  <label className="editor-field"><span>Thank-you message</span>
+                    <textarea rows={4} maxLength={1200} value={draft.thankYou?.message ?? ''} placeholder={defaultThankYou.message}
+                      onChange={event => editThankYou('message', event.target.value)} />
+                  </label>
+                </>}
               </div>
-              <h2 className="section-title">Questions</h2>
-              <div className="question-list">
-                {draft.questions.map((field, index) => (
-                  <QuestionCard key={field.id} field={field} index={index} count={draft.questions.length} errors={errors}
-                    onChange={edit} onMove={direction => move(index, direction)}
-                    onRemove={() => setConfirmation({ type: 'question', field })}
-                    onRemoveOption={optionIndex => setConfirmation({ type: 'option', field, optionIndex })} />
-                ))}
-              </div>
-              <div className="add-controls" id="question-types" tabIndex={-1}>
-                <span>Add question</span>
-                <div>{Object.entries(types).map(([key, label]) => (
-                  <button type="button" className="secondary" key={key} disabled={draft.questions.length >= 50} onClick={() => add(key as Question['type'])}><Plus size={15} /> {label}</button>
-                ))}</div>
-              </div>
-              {errors.questions && <p className="field-error" role="alert">{errors.questions}</p>}
+              {view === 'form' && <>
+                <h2 className="section-title">Questions</h2>
+                <DndContext sensors={reorderSensors} collisionDetection={closestCenter} onDragEnd={reorder}
+                  accessibility={{
+                    announcements: {
+                      onDragStart: ({ active }) => 'Picked up question ' + (draft.questions.findIndex(field => field.id === active.id) + 1) + '.',
+                      onDragOver: ({ over }) => over
+                        ? 'Position ' + (draft.questions.findIndex(field => field.id === over.id) + 1) + '.'
+                        : 'Outside the question list.',
+                      onDragEnd: ({ over }) => over
+                        ? 'Dropped at position ' + (draft.questions.findIndex(field => field.id === over.id) + 1) + '.'
+                        : 'Question stayed in place.',
+                      onDragCancel: () => 'Reordering canceled.',
+                    },
+                  }}>
+                  <SortableContext items={draft.questions.map(field => field.id)} strategy={verticalListSortingStrategy}>
+                    <div className="question-list">
+                      {draft.questions.map((field, index) => (
+                        <QuestionCard key={field.id} field={field} index={index} count={draft.questions.length} errors={errors}
+                          onChange={edit} onRemove={() => setConfirmation({ type: 'question', field })}
+                          onRemoveOption={optionIndex => setConfirmation({ type: 'option', field, optionIndex })} />
+                      ))}
+                    </div>
+                  </SortableContext>
+                </DndContext>
+                <div className="add-controls" id="question-types" tabIndex={-1}>
+                  <span>Add question</span>
+                  <div>{Object.entries(types).map(([key, label]) => (
+                    <button type="button" className="secondary" key={key} disabled={draft.questions.length >= 50} onClick={() => add(key as Question['type'])}><Plus size={15} /> {label}</button>
+                  ))}</div>
+                </div>
+                {errors.questions && <p className="field-error" role="alert">{errors.questions}</p>}
+              </>}
             </section>
             <aside className="preview-pane" aria-label="Live preview">
               <div className="preview-heading"><Eye size={17} strokeWidth={1.7} /> <h2>Live preview</h2><span>Respondent view</span></div>
-              <div className="preview-paper"><Respondent preview draft={draft} /></div>
+              <div className="preview-paper">{view === 'form' ? <Respondent preview draft={draft} /> : <ThankYou preview draft={draft} />}</div>
             </aside>
           </div>
         </>

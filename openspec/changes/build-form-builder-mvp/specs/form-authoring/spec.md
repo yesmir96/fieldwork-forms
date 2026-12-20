@@ -86,7 +86,17 @@ The editor SHALL give each editing action one visible location and place validat
 
 The editor and respondent form SHALL support keyboard navigation and operation with visible focus, accessible labels, and written validation feedback.
 
-#### Scenario: Move a question using the keyboard
+#### Scenario: Reorder a question with its handle
 
-- **WHEN** an owner focuses and activates a question’s move control with the keyboard
-- **THEN** the question moves and the owner can continue editing with visible focus
+- **WHEN** an owner reorders a question with its six-dot handle using a pointer, touch or the keyboard
+- **THEN** the question order changes, the live preview follows, and Undo can restore the prior order
+
+### Requirement: Customize the thank-you screen
+
+The Thank you view SHALL let owners edit and preview the title and message shown after successful submission. Empty fields and forms created before this feature SHALL use the default text.
+
+#### Scenario: Publish a custom confirmation message
+
+- **WHEN** the owner publishes a thank-you title and message and a respondent submits the published form
+- **THEN** the respondent sees the published confirmation text
+- **AND** subsequent draft edits appear to respondents only after Publish changes succeeds

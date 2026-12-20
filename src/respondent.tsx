@@ -1,9 +1,22 @@
 import { ArrowRight, CircleCheck, FileText } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ApiError, api, message } from './api'
-import { answerErrors } from './model'
+import { answerErrors, thankYouText } from './model'
 import type { Answers, Draft, Errors, Published } from './model'
+
+export function ThankYou({ draft, preview = false, onReset }: { draft: Draft; preview?: boolean; onReset?: () => void }) {
+  const { title, message } = thankYouText(draft)
+  const Heading = preview ? 'h2' : 'h1'
+  return (
+    <section className="completion">
+      <span className="symbol" aria-hidden="true"><CircleCheck size={22} /></span>
+      <Heading>{title}</Heading>
+      <p>{message}</p>
+      {onReset && <button className="secondary" type="button" onClick={onReset}>Reset preview</button>}
+    </section>
+  )
+}
 
 export function Respondent({ draft, preview = false, onSubmit }: {
   draft: Draft
@@ -14,12 +27,16 @@ export function Respondent({ draft, preview = false, onSubmit }: {
   const [errors, setErrors] = useState<Errors>({})
   const [failure, setFailure] = useState('')
   const [state, setState] = useState<'ready' | 'pending' | 'sent'>('ready')
+  const completion = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (state === 'sent') completion.current?.focus()
+  }, [state])
 
   function change(id: string, value: string) {
     setAnswers(current => ({ ...current, [id]: value }))
     setErrors(current => ({ ...current, [id]: '' }))
     if (failure) setFailure('')
-    if (state === 'sent' && preview) setState('ready')
   }
 
   async function submit(event: FormEvent) {
@@ -43,12 +60,13 @@ export function Respondent({ draft, preview = false, onSubmit }: {
     }
   }
 
-  if (state === 'sent' && !preview) return (
-    <section className="completion">
-      <span className="symbol"><CircleCheck size={22} /></span>
-      <h1>Thanks for responding.</h1>
-      <p>Your response has been submitted.</p>
-    </section>
+  if (state === 'sent') return (
+    <div tabIndex={-1} ref={completion}>
+      <ThankYou draft={draft} preview={preview} onReset={preview ? () => {
+        setAnswers({})
+        setState('ready')
+      } : undefined} />
+    </div>
   )
 
   return (
@@ -102,7 +120,6 @@ export function Respondent({ draft, preview = false, onSubmit }: {
           <button className="primary" type="submit" disabled={state === 'pending'}>
             {state === 'pending' ? 'Submitting…' : 'Submit'} <ArrowRight size={16} />
           </button>
-          {state === 'sent' && preview && <span role="status">Preview complete</span>}
         </div>
       )}
     </form>

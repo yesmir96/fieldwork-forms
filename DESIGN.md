@@ -44,7 +44,9 @@ At 1024 px and wider, use two columns with a 32 px gap in a container capped at 
 
 - Put the question list, Add question, and question settings in the left column. Reserve the right column for the persistent respondent preview. Keep form-level actions in the header and sharing actions together.
 - Give each action one clear location. Show a single save status beneath **Save draft**. Question labels appear in the preview as respondents will see them.
-- Place **Undo** and **Redo** beside the editor tabs. Keep the draft history available while this editor is open, including after saves and publishes. Draft history changes update the preview.
+- Place compact **Undo** and **Redo** controls at the top right of the editing panel. Keep the draft history available while this editor is open, including after saves and publishes.
+- Put **Form** and **Thank you** on the left and a separate **Responses** action on the right. Use the six-dot handle to reorder questions with a pointer, touch or keyboard.
+- Give **Thank you** its own title and message inputs with a preview of the screen that follows a successful submission. Empty inputs use the default confirmation copy.
 - Confirm before removing a question or choice option. Name what will be removed, focus **Cancel** first, and allow Undo after removal.
 - Show an error when the user leaves an invalid field or attempts an action that requires it. Place the message beside the affected field or action, explain how to fix it, and clear it after correction. For a failed save, use the save status area and offer Retry there.
 - Use descriptive link labels. **Open form** navigates to the public URL. **Copy link** copies that same URL and confirms the result beside the sharing controls.
