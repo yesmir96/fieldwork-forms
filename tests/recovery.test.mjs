@@ -56,4 +56,31 @@ test('submission replays and draft conflicts preserve the committed version', as
   const current = await (await fetch(origin + ownerPath, { headers: owner })).json()
   assert.deepEqual(current.draft, savedDraft)
   assert.equal(current.responses.length, 1)
+
+  await t.test('the public limit is per form and leaves saved retries available', async t => {
+    t.mock.timers.enable({ apis: ['Date'], now: Date.now() })
+    const newForm = await (await send('/forms', undefined, 'POST', owner)).json()
+    const published = await (await send('/forms/' + newForm.id + '/publish', form.draft, 'POST', owner)).json()
+    const path = '/public/' + newForm.id
+    const response = { ...submission, revision: published.publication.revision, submissionId: randomUUID() }
+    assert.equal((await send(path, { ...response, answers: {} })).status, 422)
+    assert.equal((await send(path, response)).status, 201)
+    for (let count = 1; count < 9; count++) {
+      assert.equal((await send(path, { ...response, submissionId: randomUUID() })).status, 201)
+    }
+
+    const attempts = await Promise.all(Array.from({ length: 2 }, () => send(path, { ...response, submissionId: randomUUID() })))
+    assert.deepEqual(attempts.map(result => result.status).sort(), [201, 429])
+    const limited = attempts.find(result => result.status === 429)
+    const waitSeconds = Number(limited.headers.get('Retry-After'))
+    assert.ok(waitSeconds >= 1 && waitSeconds <= 60)
+    assert.equal((await send(path, response)).status, 200)
+    const stored = await (await fetch(origin + '/forms/' + newForm.id, { headers: owner })).json()
+    assert.equal(stored.responses.length, 10)
+
+    const reopened = await (await send(ownerPath + '/publish', form.draft, 'POST', owner)).json()
+    assert.equal((await send(publicPath, { ...response, revision: reopened.publication.revision })).status, 201)
+    t.mock.timers.tick(60_000)
+    assert.equal((await send(path, { ...response, submissionId: randomUUID() })).status, 201)
+  })
 })

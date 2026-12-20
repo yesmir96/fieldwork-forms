@@ -1,14 +1,22 @@
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { isIP } from 'node:net'
 import { z } from 'zod'
 import { answerErrors, draftSchema, publicationErrors } from '../src/model.js'
 import type { Draft, Form, ResponseEntry } from '../src/model.js'
 import type { FormStore } from './store.js'
 
-type Configuration = { demo: boolean; secureCookies: boolean; accounts: ReadonlyMap<string, string> }
+type Configuration = {
+  demo: boolean
+  secureCookies: boolean
+  useVercelClientIp?: boolean
+  accounts: ReadonlyMap<string, string>
+}
 type Request = IncomingMessage & { body?: unknown }
 const sessionKey = 'fieldwork_session'
 const sessionDuration = 8 * 60 * 60
+const submissionLimit = 10
+const submissionWindow = 60_000
 const loginSchema = z.object({ email: z.email().max(254), password: z.string().max(256) })
 const responseSchema = z.object({
   revision: z.uuid(),
@@ -33,6 +41,12 @@ function secretMatches(password: string, expected?: string) {
 
 function sessionDigest(token: string) {
   return createHash('sha256').update(token).digest('hex')
+}
+
+function submissionClientKey(req: Request, formId: string, resetAt: number, useVercelClientIp?: boolean) {
+  const forwarded = useVercelClientIp ? req.headers['x-vercel-forwarded-for'] : undefined
+  const ip = typeof forwarded === 'string' && isIP(forwarded) ? forwarded : req.socket.remoteAddress ?? 'unknown'
+  return createHash('sha256').update(JSON.stringify([formId, resetAt, ip])).digest('hex')
 }
 
 async function json(req: Request): Promise<unknown> {
@@ -150,6 +164,13 @@ export function createHandler(store: FormStore, configuration: Configuration) {
           if (!entry) {
             const errors = answerErrors(active.draft, answers)
             if (Object.keys(errors).length) return send(res, 422, { message: 'Check the highlighted answers.', errors })
+            const now = Date.now()
+            const resetAt = now - now % submissionWindow + submissionWindow
+            const clientKey = submissionClientKey(req, id, resetAt, configuration.useVercelClientIp)
+            if (!await store.reserveSubmission(id, clientKey, now, resetAt, submissionLimit)) {
+              res.setHeader('Retry-After', Math.max(1, Math.ceil((resetAt - Date.now()) / 1000)).toString())
+              return send(res, 429, { message: 'Too many responses were sent from your network. Wait a minute and try again.' })
+            }
             entry = {
               id: submissionId ?? randomUUID(),
               createdAt: new Date().toISOString(),

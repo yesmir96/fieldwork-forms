@@ -12,6 +12,7 @@ export default function fieldworkApi(req: IncomingMessage, res: ServerResponse) 
     handler = createHandler(postgresStore(database), {
       demo: false,
       secureCookies: process.env.VERCEL === '1',
+      useVercelClientIp: process.env.VERCEL === '1',
       accounts: new Map([[email, password]]),
     })
   }
