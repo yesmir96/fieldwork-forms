@@ -32,7 +32,7 @@ The system SHALL serve the last published version at the public URL while the ow
 
 #### Scenario: Draft differs from the published version
 
-- **WHEN** the owner edits a question in a published form and saves the draft
+- **WHEN** the owner edits a question in a published form and the draft autosaves
 - **THEN** the public URL continues showing the previously published question until Publish changes succeeds
 - **AND** the sharing menu beneath Publish changes opens after success
 

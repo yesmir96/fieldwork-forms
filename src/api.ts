@@ -6,10 +6,14 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
+export async function api<T>(path: string, method = 'GET', data?: unknown, version?: string): Promise<T> {
   const response = await fetch('/api' + path, {
     method,
-    ...(data === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }),
+    headers: {
+      ...(data === undefined ? {} : { 'Content-Type': 'application/json' }),
+      ...(version === undefined ? {} : { 'X-Form-Version': version }),
+    },
+    body: data === undefined ? undefined : JSON.stringify(data),
   })
   const result = await response.json()
   if (!response.ok) throw new ApiError(response.status, result.message || 'Try again.', result.errors)

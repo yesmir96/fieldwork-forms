@@ -12,17 +12,22 @@ An owner SHALL be able to create and reopen a draft, edit its title and descript
 
 #### Scenario: Create and reopen a form
 
-- **WHEN** an owner saves a titled form with one required single-choice question and one optional long-text question
+- **WHEN** autosave completes for a titled form with one required single-choice question and one optional long-text question
 - **THEN** reopening it from Forms shows the saved details, options, field order, and required settings
 
-### Requirement: Draft save feedback
+### Requirement: Automatic draft saving
 
-The editor SHALL report save status beneath Save draft and preserve unsaved edits for retry while the editing session remains open.
+The editor SHALL save draft edits automatically after a short pause and report save status beside the publishing controls. The editor SHALL preserve unsaved edits for retry while the editing session remains open.
 
 #### Scenario: Save succeeds
 
-- **WHEN** the draft save succeeds
-- **THEN** the editor shows Saved beneath Save draft
+- **WHEN** the latest draft saves successfully
+- **THEN** the editor shows Saved beside the publishing controls
+
+#### Scenario: Edit while saving
+
+- **WHEN** the owner makes another edit before an autosave finishes
+- **THEN** the editor saves the newest draft after the earlier request completes
 
 #### Scenario: Save fails
 
@@ -45,7 +50,7 @@ The editor SHALL ask for confirmation before removing a question or choice optio
 
 ### Requirement: Undo and redo draft edits
 
-The editor SHALL allow Undo and Redo for draft changes while it remains open. Undo and Redo SHALL update the live preview. The saved draft and the published version SHALL change only after their respective save or publish actions.
+The editor SHALL allow Undo and Redo for draft changes while it remains open. Undo and Redo SHALL update the live preview and autosave the resulting draft. The published version SHALL update when the owner publishes the draft.
 
 #### Scenario: Undo a confirmed removal
 

@@ -3,8 +3,8 @@ import type { DragEndEvent } from '@dnd-kit/core'
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { ArrowLeft, BarChart3, Check, ChevronDown, CircleHelp, ClipboardList, ExternalLink, Eye, EyeOff, GripVertical, Link2, List, Plus, Redo2, Text, Trash2, Type, Undo2 } from 'lucide-react'
-import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
-import type { KeyboardEvent } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useReducer, useRef, useState } from 'react'
+import type { KeyboardEvent, Ref } from 'react'
 import { api, ApiError, message } from './api'
 import { createDraftHistory, updateDraftHistory } from './draft-history'
 import { defaultThankYou, publicationErrors, status, types } from './model'
@@ -14,7 +14,8 @@ import { Respondent, ThankYou } from './respondent'
 const icons = { short: Type, long: Text, choice: List }
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
-type PersistAction = 'save' | 'publish' | 'unpublish'
+type PublishAction = 'publish' | 'unpublish'
+export type EditorHandle = { flushDraft: () => Promise<boolean> }
 type Confirmation =
   | { type: 'question'; field: Question }
   | { type: 'option'; field: Question; optionIndex: number }
@@ -84,13 +85,22 @@ function QuestionCard({ field, index, count, errors, onChange, onRemove, onRemov
   )
 }
 
-export function Editor({ initial }: { initial: Form }) {
+const autosaveDelay = 650
+const sameDraft = (first: Draft, second: Draft) => JSON.stringify(first) === JSON.stringify(second)
+
+export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle> }) {
   const [form, setForm] = useState(initial)
   const [history, dispatchDraft] = useReducer(updateDraftHistory, initial.draft, createDraftHistory)
   const draft = history.present
   const [pane, setPane] = useState<'edit' | 'preview'>('edit')
-  const [busy, setBusy] = useState<PersistAction | ''>('')
-  const [failure, setFailure] = useState<{ action: PersistAction; detail: string } | null>(null)
+  const [busy, setBusy] = useState<PublishAction | ''>('')
+  const [failure, setFailure] = useState<{ action: PublishAction; detail: string } | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [saveFailure, setSaveFailure] = useState<{ draft: Draft; detail: string; conflict: boolean } | null>(null)
+  const savedForm = useRef(initial)
+  const latestDraft = useRef(draft)
+  const pendingSave = useRef<Promise<boolean> | null>(null)
+  const flushing = useRef(false)
   const [showValidation, setShowValidation] = useState(false)
   const [remoteErrors, setRemoteErrors] = useState<Errors>({})
   const [sharing, setSharing] = useState<'idle' | 'copied' | 'fallback'>('idle')
@@ -106,8 +116,8 @@ export function Editor({ initial }: { initial: Form }) {
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
-  const isDirty = JSON.stringify(draft) !== JSON.stringify(form.draft)
-  const saveError = isDirty && failure?.action === 'save' ? failure.detail : ''
+  const isDirty = !sameDraft(draft, form.draft)
+  const saveError = isDirty && (saveFailure?.draft === draft || saveFailure?.conflict) ? saveFailure : null
   const errors = showValidation ? { ...remoteErrors, ...publicationErrors(draft) } : {}
   const url = new URL('/f/' + form.id, window.location.origin).href
   const removal = confirmation?.type === 'question' || confirmation?.type === 'option' ? confirmation : null
@@ -116,12 +126,73 @@ export function Editor({ initial }: { initial: Form }) {
     ? removal.field.options[removal.optionIndex]?.trim() || 'Option ' + (removal.optionIndex + 1)
     : removal?.field.label.trim() || 'Untitled question'
 
+  const acceptWrite = useCallback((next: Form) => {
+    savedForm.current = next
+    setForm(next)
+  }, [])
+
+  const saveDraft = useCallback((snapshot: Draft) => {
+    if (pendingSave.current) return pendingSave.current
+    const { id, updatedAt } = savedForm.current
+    setSaving(true)
+    setSaveFailure(null)
+    pendingSave.current = (async () => {
+      try {
+        acceptWrite(await api<Form>('/forms/' + id, 'PUT', snapshot, updatedAt))
+        return true
+      } catch (error) {
+        setSaveFailure({ draft: snapshot, detail: message(error), conflict: error instanceof ApiError && error.status === 409 })
+        return false
+      } finally {
+        pendingSave.current = null
+        setSaving(false)
+      }
+    })()
+    return pendingSave.current
+  }, [acceptWrite])
+
+  useLayoutEffect(() => { latestDraft.current = draft }, [draft])
+
   useEffect(() => {
-    if (!isDirty) return
-    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
+    if (!isDirty || busy || saving || saveError) return
+    const timer = window.setTimeout(() => {
+      if (!flushing.current) void saveDraft(draft)
+    }, autosaveDelay)
+    return () => window.clearTimeout(timer)
+  }, [busy, draft, isDirty, saveDraft, saveError, saving])
+
+  useEffect(() => {
+    const reconnect = () => setSaveFailure(failure => failure?.conflict ? failure : null)
+    window.addEventListener('online', reconnect)
+    return () => window.removeEventListener('online', reconnect)
+  }, [])
+
+  async function flushDraft() {
+    if (busy || flushing.current) return false
+    flushing.current = true
+    try {
+      if (pendingSave.current && !await pendingSave.current) return false
+      while (!sameDraft(latestDraft.current, savedForm.current.draft)) {
+        if (!await saveDraft(latestDraft.current)) return false
+      }
+      return true
+    } finally {
+      flushing.current = false
+    }
+  }
+
+  useImperativeHandle(ref, () => ({ flushDraft }))
+
+  useLayoutEffect(() => {
+    if (!isDirty && !saving && busy !== 'publish') return
+    const warn = (event: BeforeUnloadEvent) => {
+      if (!pendingSave.current && busy !== 'publish' && sameDraft(latestDraft.current, savedForm.current.draft)) return
+      event.preventDefault()
+      event.returnValue = ''
+    }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [isDirty])
+  }, [busy, isDirty, saving])
 
   useLayoutEffect(() => {
     if (confirmation && !dialog.current?.open) dialog.current?.showModal()
@@ -197,8 +268,8 @@ export function Editor({ initial }: { initial: Form }) {
     requestAnimationFrame(() => document.getElementById('edit-' + field.id)?.focus())
   }
 
-  async function persist(action: PersistAction) {
-    if (busy) return
+  async function persist(action: PublishAction) {
+    if (busy || flushing.current) return
     setFailure(null)
     if (action === 'publish') {
       setPublishMenuOpen(false)
@@ -217,11 +288,13 @@ export function Editor({ initial }: { initial: Form }) {
     }
     setBusy(action)
     try {
-      const next = await api<Form>('/forms/' + form.id + (action === 'save' ? '' : '/' + action),
-        action === 'save' ? 'PUT' : 'POST', action === 'unpublish' ? undefined : draft)
-      setForm(next)
+      if (pendingSave.current) await pendingSave.current
+      const next = await api<Form>('/forms/' + form.id + '/' + action,
+        'POST', action === 'publish' ? draft : undefined, savedForm.current.updatedAt)
+      acceptWrite(next)
       setShowValidation(false)
       if (action === 'publish') {
+        setSaveFailure(null)
         setSharing('idle')
         setPublishMenuOpen(true)
       } else if (action === 'unpublish') {
@@ -274,16 +347,20 @@ export function Editor({ initial }: { initial: Form }) {
   return (
     <main className="workspace editor-workspace" onKeyDown={handleUndoShortcut}>
       <div className="editor-heading">
-        <a className="back-link" href="/"><ArrowLeft size={16} /> All forms</a>
+        <a className="back-link" href="/" onClick={async event => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || saveError || (!isDirty && !saving && !busy)) return
+          event.preventDefault()
+          if (await flushDraft()) window.location.assign('/')
+        }}><ArrowLeft size={16} /> All forms</a>
         <div className="heading-row">
           <div className="heading-name"><h1>{draft.title.trim() || 'Untitled form'}</h1><span className={'status-pill ' + status(form).toLowerCase()}><i />{status(form)}</span></div>
           <div className="form-actions">
             <div className="save-control">
-              <button className="secondary" aria-describedby="draft-save-status" disabled={!isDirty || Boolean(busy)}
-                onClick={() => void persist('save')}>{saveError ? 'Retry save' : 'Save draft'}</button>
-              <span id="draft-save-status" className={saveError ? 'save-note save-error' : 'save-note'} role="status">
-                {busy === 'save' ? 'Saving…' : saveError || (isDirty ? 'Unsaved changes' : <><Check size={14} /> Saved</>)}
+              <span className={saveError ? 'save-note save-error' : 'save-note'} role="status">
+                {saveError ? 'Couldn’t save' : isDirty || saving ? 'Saving…' : <><Check size={14} aria-hidden="true" /> Saved</>}
               </span>
+              {saveError && <button className="quiet slim" type="button" disabled={Boolean(busy)}
+                onClick={() => void saveDraft(draft)}>Retry</button>}
             </div>
             <div className="publish-control" ref={publishControl}
               onBlur={event => {
@@ -335,6 +412,7 @@ export function Editor({ initial }: { initial: Form }) {
             </div>
           </div>
         </div>
+        {saveError && <p className="field-error heading-error" role="alert">{saveError.detail}</p>}
         {failure?.action === 'publish' && <p className="field-error heading-error" role="alert">{failure.detail}</p>}
       </div>
 

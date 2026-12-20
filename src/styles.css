@@ -77,10 +77,10 @@ button svg, a svg { flex: none; }
 .back-link { color: var(--text-muted); text-decoration: none; display: inline-flex; align-items: center; gap: 7px; min-height: 44px; margin-bottom: 6px; font-size: 14px; }
 .back-link:hover { text-decoration: underline; }
 .editor-heading .heading-row { align-items: flex-start; }
-.form-actions { align-items: flex-start; flex: none; flex-wrap: wrap; justify-content: flex-end; }
-.save-control { display: grid; gap: 4px; justify-items: center; min-width: 108px; }
+.form-actions { align-items: center; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+.save-control { display: flex; align-items: center; gap: 4px; }
 .save-note { color: var(--text-muted); font-size: 13px; display: inline-flex; align-items: center; gap: 5px; min-height: 20px; }
-.save-note.save-error { max-width: 130px; color: var(--error); text-align: center; overflow-wrap: anywhere; }
+.save-note.save-error { color: var(--error); }
 .heading-error { text-align: right; }
 .editor-navigation { justify-content: space-between; border-bottom: 1px solid var(--divider); min-height: 50px; }
 .view-tabs { display: flex; gap: 18px; align-self: stretch; }

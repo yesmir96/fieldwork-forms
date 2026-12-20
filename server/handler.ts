@@ -143,12 +143,19 @@ export function createHandler(store: FormStore, configuration: Configuration) {
 
     if (resource === 'forms' && owner) {
       if (method === 'GET' && !action) return send(res, 200, form)
-      if (method === 'PUT' && !action || method === 'POST' && action === 'publish') {
+      const saving = method === 'PUT' && !action
+      const publishing = method === 'POST' && action === 'publish'
+      const unpublishing = method === 'POST' && action === 'unpublish'
+      const version = form.updatedAt
+      const expectedVersion = req.headers['x-form-version']
+      const stale = expectedVersion && expectedVersion !== version
+      if (saving || publishing) {
         const input = draftSchema.safeParse(await json(req))
         if (!input.success) return send(res, 400, { message: 'Check the draft and try again.' })
+        if (saving && JSON.stringify(input.data) === JSON.stringify(form.draft)) return send(res, 200, form)
+        if (stale) return send(res, 409, changed)
         form.draft = input.data
-        form.updatedAt = new Date().toISOString()
-        if (action === 'publish') {
+        if (publishing) {
           const errors = publicationErrors(form.draft)
           if (Object.keys(errors).length) return send(res, 422, { message: 'Check the highlighted fields.', errors })
           const draft = {
@@ -162,15 +169,26 @@ export function createHandler(store: FormStore, configuration: Configuration) {
           form.publication = { revision: randomUUID(), draft }
           form.wasPublished = true
         }
-        const saved = await store.replace(form, row.document)
-        return send(res, saved ? 200 : 409, saved ? form : changed)
-      }
-      if (method === 'POST' && action === 'unpublish') {
+      } else if (unpublishing) {
+        if (stale) return send(res, 409, changed)
         form.publication = null
-        form.updatedAt = new Date().toISOString()
-        const saved = await store.replace(form, row.document)
-        return send(res, saved ? 200 : 409, saved ? form : changed)
+      } else {
+        return send(res, 405, { message: 'This action is unavailable.' })
       }
+
+      form.updatedAt = new Date(Math.max(Date.now(), Date.parse(version) + 1)).toISOString()
+      // A response can arrive during a draft write without changing the owner’s version.
+      let previous = row.document
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        if (await store.replace(form, previous)) return send(res, 200, form)
+        const latest = await store.find(id)
+        if (!latest) return send(res, 404, missing)
+        const current = JSON.parse(latest.document) as Form
+        if (current.updatedAt !== version) return send(res, 409, changed)
+        form.responses = current.responses
+        previous = latest.document
+      }
+      return send(res, 409, { message: 'This form is busy. Try again.' })
     }
     send(res, 405, { message: 'This action is unavailable.' })
   }

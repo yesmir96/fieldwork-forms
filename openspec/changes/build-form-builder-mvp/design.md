@@ -21,7 +21,7 @@ This is a new React and TypeScript web app. See [the proposal](proposal.md) for 
 ## Risks / Trade-offs
 
 - Public submissions must provide a narrowly scoped path to the backend. Limit it to reading the active public revision and submitting validated answers. Verify private reads and writes from both a signed-out session and a second account.
-- If a draft save fails, the preview may show changes that the server has yet to save. Report the failed save, retain local edits for retry during the session, and only publish after the intended draft has saved successfully.
+- Autosave the draft after a short pause and serialize draft and publishing requests from the editor. If an autosave fails, report it and retain local edits for retry. Publishing saves the intended draft and its public snapshot together.
 - If the hosted demo plan changes, the static frontend can move to another provider. Verify deep links and anonymous submission on the actual deployment before handoff.
 
 ## Migration Plan

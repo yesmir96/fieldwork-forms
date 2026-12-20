@@ -1,9 +1,10 @@
 import { ArrowRight, Eye, EyeOff, FileText, LogOut, Plus } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent, Ref } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ApiError, api, message } from './api'
 import { Editor } from './editor'
+import type { EditorHandle } from './editor'
 import { demoEmail, demoPassword, status } from './model'
 import type { Form, Published } from './model'
 import { PublicForm } from './respondent'
@@ -113,7 +114,7 @@ function Forms() {
   )
 }
 
-function FormRoute({ id, publicRoute }: { id: string; publicRoute: boolean }) {
+function FormRoute({ id, publicRoute, editor }: { id: string; publicRoute: boolean; editor?: Ref<EditorHandle> }) {
   const [result, setResult] = useState<Form | Published | null>(null)
   const [error, setError] = useState('')
   useEffect(() => {
@@ -123,13 +124,15 @@ function FormRoute({ id, publicRoute }: { id: string; publicRoute: boolean }) {
   if (error) return <Notice title={error}>{!publicRoute && <a className="quiet" href="/">Back to forms</a>}</Notice>
   if (!result) return <Notice title="Loading form…" />
   if ('revision' in result) return <PublicForm id={id} publication={result} />
-  return <Editor initial={result} />
+  return <Editor initial={result} ref={editor} />
 }
 
 function Workspace() {
   const [owner, setOwner] = useState<string | null>()
   const [demo, setDemo] = useState(false)
   const [error, setError] = useState('')
+  const [signingOut, setSigningOut] = useState(false)
+  const editor = useRef<EditorHandle>(null)
   useEffect(() => {
     api<{ owner: string | null; demo: boolean }>('/session')
       .then(result => { setDemo(result.demo); setOwner(result.owner) }).catch(error => setError(message(error)))
@@ -141,18 +144,22 @@ function Workspace() {
   return (
     <>
       <header className="header"><div className="header-inner"><Brand />
-        <button className="quiet" type="button" onClick={async () => {
+        <button className="quiet" type="button" disabled={signingOut} onClick={async () => {
+          setSigningOut(true)
           try {
+            if (editor.current && !await editor.current.flushDraft()) return
             await api('/session', 'DELETE')
             setError('')
             setOwner(null)
           } catch (error) {
             setError(message(error))
+          } finally {
+            setSigningOut(false)
           }
         }}><LogOut size={16} /> Sign out</button>
       </div></header>
       {error && <p className="workspace field-error" role="alert">{error}</p>}
-      {activeForm ? <FormRoute id={activeForm} publicRoute={false} /> : <Forms />}
+      {activeForm ? <FormRoute id={activeForm} publicRoute={false} editor={editor} /> : <Forms />}
     </>
   )
 }
