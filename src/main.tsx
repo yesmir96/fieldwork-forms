@@ -1,4 +1,4 @@
-import { ArrowRight, Eye, EyeOff, FileText, LayoutList, LogOut, Plus } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, FileText, LogOut, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -13,7 +13,7 @@ const date = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric'
 const path = window.location.pathname.split('/').filter(Boolean)
 
 function Brand() {
-  return <a className="brand" href="/"><span className="brand-mark"><LayoutList size={18} strokeWidth={2.1} /></span>Fieldwork</a>
+  return <a className="brand" href="/"><img className="brand-mark" src="/shory-mark.png" alt="" width={32} height={32} />Shory</a>
 }
 
 function Notice({ title, children }: { title: string; children?: React.ReactNode }) {
@@ -46,7 +46,7 @@ function SignIn({ demo, onSignIn }: { demo: boolean; onSignIn: (owner: string) =
     <main className="signin">
       <form className="signin-paper" onSubmit={signIn}>
         <h1>Sign in</h1>
-        <p className="muted">Open your forms workspace.</p>
+        <p className="muted">Short forms. No tallying required.</p>
         <label className="editor-field"><span>Email</span><input type="email" required autoComplete="username" value={email} onChange={event => setEmail(event.target.value)} /></label>
         <div className="editor-field">
           <label htmlFor="sign-in-password">Password</label>
