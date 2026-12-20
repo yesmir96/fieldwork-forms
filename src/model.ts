@@ -43,7 +43,7 @@ export function thankYouText(draft: Draft) {
     message: draft.thankYou?.message.trim() || defaultThankYou.message,
   }
 }
-export const status = (form: Form) => form.publication ? 'Published' : form.wasPublished ? 'Unpublished' : 'Draft'
+export const status = (form: Form) => form.publication ? 'Published' : 'Draft'
 
 export function editorQuestionType(type: Question['type']): keyof typeof types {
   return type === 'short' || type === 'long' ? 'text' : type
