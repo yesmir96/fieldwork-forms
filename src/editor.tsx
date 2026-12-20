@@ -353,8 +353,10 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
     patch({ thankYou: { title: '', message: '', ...draft.thankYou, [field]: value } }, 'thank-you-' + field)
   }
 
+  const questionCount = draft.questions.length
+
   return (
-    <main className="workspace editor-workspace" onKeyDown={handleUndoShortcut}>
+    <main id="main-content" tabIndex={-1} className="workspace editor-workspace" onKeyDown={handleUndoShortcut}>
       <div className="editor-heading">
         <a className="back-link" href="/" onClick={async event => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || saveError || (!isDirty && !saving && !busy)) return
@@ -365,7 +367,7 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
           <div className="heading-name"><h1>{draft.title.trim() || 'Untitled form'}</h1><span className={'status-pill ' + status(form).toLowerCase()}><i />{status(form)}</span></div>
           <div className="form-actions">
             <div className="save-control">
-              <span className={saveError ? 'save-note save-error' : 'save-note'} role="status">
+              <span className={saveError ? 'save-note save-error' : 'save-note'} role="status" aria-label="Draft save status">
                 {saveError ? 'Couldn’t save' : isDirty || saving ? 'Saving…' : <><Check size={14} aria-hidden="true" /> Saved</>}
               </span>
               {saveError && <button className="quiet slim" type="button" disabled={Boolean(busy)}
@@ -425,7 +427,7 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
         {failure?.action === 'publish' && <p className="field-error heading-error" role="alert">{failure.detail}</p>}
       </div>
 
-      <div className="editor-navigation">
+      <nav className="editor-navigation" aria-label="Form editor">
         <div className="editor-design-controls">
           <div className="view-tabs" role="group" aria-label="Form design">
             <button className={view === 'form' ? 'selected' : ''} onClick={() => openDesigner('form')} aria-pressed={view === 'form'}>Form</button>
@@ -445,18 +447,24 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
         <button type="button" className="quiet responses-link" aria-pressed={view === 'responses'} onClick={() => void responses()}>
           <BarChart3 size={17} aria-hidden="true" /> Responses
         </button>
-      </div>
+      </nav>
 
       {publishMenuOpen && sharing === 'copied' && <span className="sr-only" role="status">Public link copied.</span>}
+      <span className="sr-only" role="status">
+        {view === 'form' && `Form preview has ${questionCount} ${questionCount === 1 ? 'question' : 'questions'}.`}
+        {view === 'thank-you' && 'Thank-you preview.'}
+      </span>
 
       {view !== 'responses' ? (
         <>
-          <div className="mobile-panes" aria-label="Editor view">
+          <div className="mobile-panes" role="group" aria-label="Editor view">
             <button className={pane === 'edit' ? 'selected' : ''} aria-pressed={pane === 'edit'} onClick={() => setPane('edit')}>Edit</button>
             <button className={pane === 'preview' ? 'selected' : ''} aria-pressed={pane === 'preview'} onClick={() => setPane('preview')}>Preview</button>
           </div>
           <div className="editor-columns" data-pane={pane}>
-            <section className="edit-pane" aria-label={view === 'form' ? 'Edit form' : 'Edit thank you'} onBlur={() => dispatchDraft({ type: 'end-edit' })}>
+            <a className="secondary skip-link editor-skip-link" href="#live-preview">Skip to live preview</a>
+            <section id="draft-editor" tabIndex={-1} className="edit-pane" aria-label={view === 'form' ? 'Edit form' : 'Edit thank you'}
+              onBlur={() => dispatchDraft({ type: 'end-edit' })}>
               <div className="form-details">
                 <h2>{view === 'form' ? 'Form details' : 'Confirmation message'}</h2>
                 {view === 'form' ? <>
@@ -517,8 +525,9 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
                 {errors.questions && <p className="field-error" role="alert">{errors.questions}</p>}
               </>}
             </section>
-            <aside className="preview-pane" aria-label="Live preview">
-              <div className="preview-heading"><Eye size={17} strokeWidth={1.7} aria-hidden="true" /> <h2>Live preview</h2></div>
+            <aside id="live-preview" tabIndex={-1} className="preview-pane" aria-labelledby="preview-heading">
+              <a className="secondary skip-link editor-skip-link" href="#draft-editor">Back to editing</a>
+              <div className="preview-heading"><Eye size={17} strokeWidth={1.7} aria-hidden="true" /> <h2 id="preview-heading">Live preview</h2></div>
               <div className="preview-paper">{view === 'form' ? <Respondent preview draft={draft} /> : <ThankYou preview draft={draft} />}</div>
             </aside>
           </div>

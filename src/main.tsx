@@ -22,13 +22,18 @@ const formOrder = {
 }
 type FormSort = keyof typeof formOrder
 type FormFilter = 'All' | ReturnType<typeof status>
+const sortNames: Record<FormSort, string> = { title: 'A–Z', updatedAt: 'Last edited', createdAt: 'Last created' }
+
+function SkipToMain() {
+  return <a className="secondary skip-link" href="#main-content">Skip to main content</a>
+}
 
 function Brand() {
   return <a className="brand" href="/"><img className="brand-mark" src="/shorty-mark.png" alt="" width={32} height={32} />Shorty</a>
 }
 
 function Notice({ title, children }: { title: string; children?: React.ReactNode }) {
-  return <main className="notice"><span className="symbol"><FileText size={23} /></span><h1>{title}</h1>{children}</main>
+  return <main id="main-content" tabIndex={-1} className="notice"><span className="symbol"><FileText size={23} /></span><h1>{title}</h1>{children}</main>
 }
 
 function SignIn({ demo, onSignIn }: { demo: boolean; onSignIn: (owner: string) => void }) {
@@ -53,8 +58,8 @@ function SignIn({ demo, onSignIn }: { demo: boolean; onSignIn: (owner: string) =
   }
 
   return (
-    <><header className="header"><div className="header-inner"><Brand /></div></header>
-    <main className="signin">
+    <><SkipToMain /><header className="header"><div className="header-inner"><Brand /></div></header>
+    <main id="main-content" tabIndex={-1} className="signin">
       <form className="signin-paper" onSubmit={signIn}>
         <h1>Sign in</h1>
         <p className="muted">Quick forms. No tallying required.</p>
@@ -95,6 +100,9 @@ function Forms() {
   const statusSelect = useRef<HTMLSelectElement>(null)
   const showAllButton = useRef<HTMLButtonElement>(null)
   const visibleForms = forms.filter(form => filter === 'All' || status(form) === filter).sort(formOrder[sortBy])
+  const formCount = visibleForms.length
+  const filterName = filter === 'All' ? '' : filter.toLowerCase() + ' '
+  const listStatus = `${formCount} ${filterName}${formCount === 1 ? 'form' : 'forms'}. Sorted by ${sortNames[sortBy]}.`
 
   useEffect(() => {
     api<Form[]>('/forms').then(setForms)
@@ -144,7 +152,7 @@ function Forms() {
   }
 
   return (
-    <main className="workspace forms-workspace">
+    <main id="main-content" tabIndex={-1} className="workspace forms-workspace">
       <div className="heading-row"><h1>Forms</h1>
         <button className="primary" ref={newFormButton} disabled={pending} onClick={() => void create()}><Plus size={18} /> {pending ? 'Creating…' : 'New form'}</button>
       </div>
@@ -160,13 +168,12 @@ function Forms() {
           </label>
           <label>Sort by
             <select value={sortBy} onChange={event => setSortBy(event.target.value as FormSort)}>
-              <option value="title">A–Z</option>
-              <option value="updatedAt">Last edited</option>
-              <option value="createdAt">Last created</option>
+              {Object.entries(sortNames).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </label>
         </div>
       )}
+      <span className="sr-only" role="status">{!loading && !error ? listStatus : ''}</span>
       {loading ? <p className="muted">Loading forms…</p> : visibleForms.length ? (
         <div className="forms-list">
           {visibleForms.map(form => {
@@ -249,6 +256,7 @@ function Workspace() {
   if (!owner) return <SignIn demo={demo} onSignIn={setOwner} />
   return (
     <>
+      <SkipToMain />
       <header className="header"><div className="header-inner"><Brand />
         <button className="quiet" type="button" disabled={signingOut} onClick={async () => {
           setSigningOut(true)

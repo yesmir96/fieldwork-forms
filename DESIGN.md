@@ -41,6 +41,8 @@ Use Inter with a system sans-serif fallback. Set the form title at 32/40 px, sec
 
 At 1024 px and wider, use two columns with a 32 px gap in a container capped at 1280 px. Keep the editing column slightly wider. Below 1024 px, use one pane at a time with clearly labeled Edit and Preview controls. At 390 px, use 16 px side padding and let the header wrap. Keep Publish reachable without covering the content.
 
+Show a skip link on keyboard focus and provide links to move between editing and preview on desktop. Announce filter results, sort order, and changes to the preview's question count without interrupting text entry.
+
 ## Editor interaction
 
 - Put the question list, Add question, and question settings in the left column. Reserve the right column for the persistent respondent preview. Keep form-level actions in the header and sharing actions together.
