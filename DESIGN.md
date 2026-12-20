@@ -28,7 +28,7 @@ The MVP helps small teams create a form, share it, and collect responses. The as
 | Active tabs and keyboard focus | `--sage` | `#547E69` |
 | Error text and outline | `--error` | `#9B2525` |
 
-Use locally hosted Crimson Pro at weight 300 for headings and Inter for body text and controls. Use an 8 px radius on controls, a 12 px radius on cards, and a 44 px minimum target size. Give main actions an ink outline and reserve the shadow for the preview and floating menu. Use a 2 px focus outline with a 2 px offset and written labels alongside status or error colors.
+Use locally hosted Crimson Pro at weight 300 for headings and Inter for body text and controls. Use an 8 px radius on controls, a 12 px radius on cards, and a 44 px minimum touch target. Give main actions an ink outline and reserve the shadow for the preview and floating menu. Use a 2 px focus outline with a 2 px offset and written labels alongside status or error colors.
 
 ## Screen layout and behavior
 
@@ -44,6 +44,8 @@ Use locally hosted Crimson Pro at weight 300 for headings and Inter for body tex
 At 1024 px and wider, use two columns with a 36 px gap in a container capped at 1160 px. Keep the editing column slightly wider. Below 1024 px, use one pane at a time with clearly labeled Edit and Preview controls. At 390 px, use 16 px side padding and let the header wrap. Keep Publish reachable without covering the content.
 
 Show a skip link on keyboard focus and provide links to move between editing and preview on desktop. Announce filter results, sort order, and changes to the preview's question count without interrupting text entry.
+
+Group the Status and Sort controls on the left above the Forms list. Use an icon beside each current selection and align the menu to the start of its trigger. Keep action buttons compact on desktop and leave at least 44 px of height on touch layouts.
 
 ## Editor interaction
 

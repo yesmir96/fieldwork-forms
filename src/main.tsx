@@ -1,10 +1,11 @@
-import { ArrowRight, Eye, EyeOff, FileText, LogOut, Plus, Trash2, TriangleAlert } from 'lucide-react'
+import { ArrowDownWideNarrow, ArrowRight, Eye, EyeOff, FileText, ListFilter, LogOut, Plus, Trash2, TriangleAlert } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, Ref } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ApiError, api, message } from './api'
 import { Editor } from './editor'
 import type { EditorHandle } from './editor'
+import { FormsMenu } from './forms-menu'
 import { demoEmail, demoPassword, status } from './model'
 import type { Form, Published } from './model'
 import { PublicForm } from './respondent'
@@ -23,6 +24,12 @@ const formOrder = {
 type FormSort = keyof typeof formOrder
 type FormFilter = 'All' | ReturnType<typeof status>
 const sortNames: Record<FormSort, string> = { title: 'A–Z', updatedAt: 'Last edited', createdAt: 'Last created' }
+const sortOptions = Object.entries(sortNames).map(([value, label]) => ({ value: value as FormSort, label }))
+const statusOptions = [
+  { value: 'All', label: 'All' },
+  { value: 'Draft', label: 'Draft' },
+  { value: 'Published', label: 'Published' },
+] as const
 
 function SkipToMain() {
   return <a className="secondary skip-link" href="#main-content">Skip to main content</a>
@@ -97,7 +104,7 @@ function Forms() {
   const [announcement, setAnnouncement] = useState('')
   const deleteDialog = useRef<HTMLDialogElement>(null)
   const newFormButton = useRef<HTMLButtonElement>(null)
-  const statusSelect = useRef<HTMLSelectElement>(null)
+  const statusButton = useRef<HTMLButtonElement>(null)
   const showAllButton = useRef<HTMLButtonElement>(null)
   const visibleForms = forms.filter(form => filter === 'All' || status(form) === filter).sort(formOrder[sortBy])
   const formCount = visibleForms.length
@@ -158,19 +165,11 @@ function Forms() {
       </div>
       {error && <p className="field-error" role="alert">{error}</p>}
       {!!forms.length && (
-        <div className="forms-controls">
-          <label>Status
-            <select ref={statusSelect} value={filter} onChange={event => setFilter(event.target.value as FormFilter)}>
-              <option value="All">All</option>
-              <option value="Draft">Draft</option>
-              <option value="Published">Published</option>
-            </select>
-          </label>
-          <label>Sort by
-            <select value={sortBy} onChange={event => setSortBy(event.target.value as FormSort)}>
-              {Object.entries(sortNames).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>
+        <div className="forms-controls" role="group" aria-label="Form list controls">
+          <FormsMenu label="Filter by status" caption={filter === 'All' ? 'All statuses' : filter} icon={ListFilter}
+            value={filter} options={statusOptions} onSelect={setFilter} triggerRef={statusButton} />
+          <FormsMenu label="Sort by" caption={sortNames[sortBy]} icon={ArrowDownWideNarrow}
+            value={sortBy} options={sortOptions} onSelect={setSortBy} />
         </div>
       )}
       <span className="sr-only" role="status">{!loading && !error ? listStatus : ''}</span>
@@ -204,7 +203,7 @@ function Forms() {
           <h2>No {filter.toLowerCase()} forms</h2>
           <button className="secondary" type="button" ref={showAllButton} onClick={() => {
             setFilter('All')
-            statusSelect.current?.focus()
+            statusButton.current?.focus()
           }}>Show all forms</button>
         </div>
       ) : <div className="empty-state"><span className="symbol"><FileText size={22} /></span><h2>No forms yet</h2><p>Create a form to start collecting responses.</p></div>}
