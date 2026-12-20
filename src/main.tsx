@@ -1,5 +1,5 @@
-import { ArrowRight, Eye, EyeOff, FileText, LogOut, Plus } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { ArrowRight, Eye, EyeOff, FileText, LogOut, Plus, Trash2 } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, Ref } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ApiError, api, message } from './api'
@@ -74,11 +74,21 @@ function Forms() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+  const [announcement, setAnnouncement] = useState('')
+  const deleteDialog = useRef<HTMLDialogElement>(null)
+  const newFormButton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     api<Form[]>('/forms').then(result => setForms(result.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))))
       .catch(error => setError(message(error))).finally(() => setLoading(false))
   }, [])
+
+  useLayoutEffect(() => {
+    if (deleteTarget && !deleteDialog.current?.open) deleteDialog.current?.showModal()
+  }, [deleteTarget])
 
   async function create() {
     setPending(true)
@@ -92,24 +102,72 @@ function Forms() {
     }
   }
 
+  async function remove() {
+    if (!deleteTarget || deleting) return
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await api('/forms/' + deleteTarget.id, 'DELETE')
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 404) {
+        setDeleteError(message(error))
+        return
+      }
+    } finally {
+      setDeleting(false)
+    }
+    const index = forms.findIndex(form => form.id === deleteTarget.id)
+    const nextForm = forms[index + 1] ?? forms[index - 1]
+    setForms(current => current.filter(form => form.id !== deleteTarget.id))
+    deleteDialog.current?.close()
+    setAnnouncement('Form deleted.')
+    requestAnimationFrame(() => {
+      const nextLink = nextForm && document.getElementById('form-link-' + nextForm.id)
+      if (nextLink) nextLink.focus()
+      else newFormButton.current?.focus()
+    })
+  }
+
   return (
     <main className="workspace forms-workspace">
       <div className="heading-row"><h1>Forms</h1>
-        <button className="primary" disabled={pending} onClick={() => void create()}><Plus size={18} /> {pending ? 'Creating…' : 'New form'}</button>
+        <button className="primary" ref={newFormButton} disabled={pending} onClick={() => void create()}><Plus size={18} /> {pending ? 'Creating…' : 'New form'}</button>
       </div>
       {error && <p className="field-error" role="alert">{error}</p>}
       {loading ? <p className="muted">Loading forms…</p> : forms.length ? (
         <div className="forms-list">
-          {forms.map(form => (
-            <a href={'/forms/' + form.id} key={form.id} className="form-row">
-              <span className="row-icon"><FileText size={21} strokeWidth={1.6} /></span>
-              <span className="row-main"><strong>{form.draft.title.trim() || 'Untitled form'}</strong><span>Edited {date.format(new Date(form.updatedAt))}</span></span>
-              <span className={'status-pill ' + status(form).toLowerCase()}><i />{status(form)}</span>
-              <ArrowRight className="row-arrow" size={17} aria-hidden="true" />
-            </a>
-          ))}
+          {forms.map(form => {
+            const title = form.draft.title.trim() || 'Untitled form'
+            return <div className="form-list-item" key={form.id}>
+              <a href={'/forms/' + form.id} id={'form-link-' + form.id} className="form-row">
+                <span className="row-icon"><FileText size={21} strokeWidth={1.6} aria-hidden="true" /></span>
+                <span className="row-main"><strong>{title}</strong><span>Edited {date.format(new Date(form.updatedAt))}</span></span>
+                <span className={'status-pill ' + status(form).toLowerCase()}><i />{status(form)}</span>
+                <ArrowRight className="row-arrow" size={17} aria-hidden="true" />
+              </a>
+              <button className="icon-button remove" type="button" aria-label={'Delete form: ' + title} title="Delete form" onClick={() => {
+                setAnnouncement('')
+                setDeleteError('')
+                setDeleteTarget({ id: form.id, title })
+              }}><Trash2 size={17} aria-hidden="true" /></button>
+            </div>
+          })}
         </div>
       ) : <div className="empty-state"><span className="symbol"><FileText size={22} /></span><h2>No forms yet</h2><p>Create a form to start collecting responses.</p></div>}
+      <span className="sr-only" role="status">{announcement}</span>
+      <dialog ref={deleteDialog} aria-labelledby="delete-form-title" aria-describedby="delete-form-description"
+        onClose={() => setDeleteTarget(null)} onCancel={event => { if (deleting) event.preventDefault() }}>
+        <div className="dialog-content">
+          <span className="symbol" aria-hidden="true"><Trash2 size={22} /></span>
+          <h2 id="delete-form-title">Delete form?</h2>
+          <p id="delete-form-description">Deleting <strong>{deleteTarget?.title}</strong> permanently removes the form and its responses. Its public link will stop working.</p>
+          {deleteError && <p className="field-error" role="alert">{deleteError}</p>}
+          <div className="dialog-actions">
+            <button type="button" className="secondary" disabled={deleting} onClick={() => deleteDialog.current?.close()}>Cancel</button>
+            <button type="button" className="danger" disabled={deleting} onClick={() => void remove()}>{deleting ? 'Deleting…' : 'Delete form'}</button>
+          </div>
+        </div>
+      </dialog>
     </main>
   )
 }

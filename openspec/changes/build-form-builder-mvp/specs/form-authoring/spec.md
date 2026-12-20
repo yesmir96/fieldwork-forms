@@ -15,6 +15,20 @@ An owner SHALL be able to create and reopen a draft, edit its title and descript
 - **WHEN** autosave completes for a titled form with free-text, single-choice, and multiple-choice questions
 - **THEN** reopening it from Forms shows the saved details, options, field order, and required settings
 
+### Requirement: Delete a form
+
+An owner SHALL be able to permanently delete a form from the Forms list after confirming the form name and the effect on its responses and public link. The system SHALL allow only the owner to delete the form.
+
+#### Scenario: Cancel form deletion
+
+- **WHEN** the owner cancels the confirmation
+- **THEN** the form remains available with its existing draft, responses, and publication
+
+#### Scenario: Delete a published form
+
+- **WHEN** the owner confirms deletion of a published form
+- **THEN** the system removes the form and its responses, removes it from the Forms list, and rejects access and submissions at its former public URL
+
 ### Requirement: Automatic draft saving
 
 The editor SHALL save draft edits automatically after a short pause and report save status beside the publishing controls. The editor SHALL preserve unsaved edits for retry while the editing session remains open.

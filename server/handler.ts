@@ -105,6 +105,10 @@ export function createHandler(store: FormStore, configuration: Configuration) {
     if (!id || !z.uuid().safeParse(id).success || (resource !== 'forms' && resource !== 'public') || path.length > 3) {
       return send(res, 404, missing)
     }
+    if (resource === 'forms' && owner && method === 'DELETE' && !action) {
+      const removed = await store.remove(owner, id)
+      return send(res, removed ? 200 : 404, removed ? {} : missing)
+    }
 
     const row = await store.find(id)
     if (!row || resource === 'forms' && row.owner !== owner) return send(res, 404, missing)

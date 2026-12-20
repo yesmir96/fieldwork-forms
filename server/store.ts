@@ -6,6 +6,7 @@ export interface FormStore {
   list(owner: string): Promise<string[]>
   find(id: string): Promise<StoredForm | undefined>
   insert(owner: string, form: Form): Promise<void>
+  remove(owner: string, id: string): Promise<boolean>
   replace(form: Form, previousDocument: string): Promise<boolean>
   ownerForSession(token: string): Promise<string | null>
   addSession(token: string, owner: string, expiresAt: number): Promise<void>

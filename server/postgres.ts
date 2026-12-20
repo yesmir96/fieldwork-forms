@@ -37,6 +37,11 @@ export function postgresStore(database: string): FormStore {
       await ready()
       await sql`INSERT INTO fieldwork_forms (id, owner, document) VALUES (${form.id}, ${owner}, ${JSON.stringify(form)})`
     },
+    async remove(owner, id) {
+      await ready()
+      const result = await sql`DELETE FROM fieldwork_forms WHERE id = ${id} AND owner = ${owner}`
+      return result.count === 1
+    },
     async replace(form, previous) {
       await ready()
       const result = await sql`UPDATE fieldwork_forms SET document = ${JSON.stringify(form)}

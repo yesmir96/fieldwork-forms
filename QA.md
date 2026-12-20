@@ -32,6 +32,7 @@ Use a form named **Workshop feedback QA** with these questions:
 | QA-10 | Rename a question and wait for autosave. Reload the public URL before and after Publish changes. Open the response from QA-09. | The public form shows the previous version until publication, then updates at the same URL. The existing response still shows the original question label and answer. |
 | QA-11 | Keep the public form open in a signed-out tab. Open the Unpublish confirmation and cancel once, then confirm. Attempt to submit from the already-open tab and revisit the public URL. | Cancel leaves the form open. After confirmation, the old tab cannot record a response and the public URL shows that the form is closed. The owner still has the draft and earlier responses. |
 | QA-12 | Cancel a question or option removal, then confirm it. Use Undo and Redo from the editor and with keyboard shortcuts. Undo again and make a new edit. | Cancel preserves the item. Confirm removes it from the draft. Undo restores it in its original position, Redo removes it again, and a new edit clears Redo. The live preview follows the draft. |
+| QA-13 | On Forms, cancel deletion of a published test form with a response. Confirm deletion, then reload the Forms list and reopen its former public URL. Also try to delete a test form from a second account. | Cancel leaves the form available. Confirm removes the form and its responses. The former link no longer loads or accepts submissions. The second account cannot delete the owner's form. |
 
 ## Hosted reviewer flow
 
