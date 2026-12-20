@@ -81,7 +81,7 @@ button svg, a svg { flex: none; }
 .symbol, .row-icon { background: var(--soft); color: var(--text-muted); width: 44px; height: 44px; }
 
 .workspace { max-width: 1160px; padding: 0 36px 64px; margin: auto; }
-.forms-workspace { max-width: 1000px; padding-top: 72px; }
+.forms-workspace { max-width: 1000px; padding-top: 24px; }
 .heading-row, .heading-name, .form-actions, .editor-navigation { display: flex; align-items: center; gap: 12px; }
 .heading-row { justify-content: space-between; }
 .heading-name { flex-wrap: wrap; min-width: 0; gap: 10px; }
@@ -283,7 +283,7 @@ dialog::backdrop { background: rgb(37 35 31 / 40%); }
   .view-tabs { gap: 10px; }
   .history-controls { padding-inline-start: 4px; }
   .responses-link { padding-inline: 8px; }
-  .forms-workspace { padding-top: 40px; }
+  .forms-workspace { padding-top: 16px; }
   .forms-controls { margin-top: 24px; }
   .form-row { gap: 10px; padding-inline: 12px; }
   .row-main strong { font-size: 22px; }
