@@ -137,9 +137,10 @@ export function Respondent({ draft, preview = false, onSubmit }: {
 }
 
 export function PublicForm({ id, publication }: { id: string; publication: Published }) {
+  const [submissionId] = useState(() => crypto.randomUUID())
   return (
     <main className="public-shell">
-      <Respondent draft={publication.draft} onSubmit={answers => api<void>('/public/' + id, 'POST', { revision: publication.revision, answers })} />
+      <Respondent draft={publication.draft} onSubmit={answers => api<void>('/public/' + id, 'POST', { revision: publication.revision, submissionId, answers })} />
     </main>
   )
 }

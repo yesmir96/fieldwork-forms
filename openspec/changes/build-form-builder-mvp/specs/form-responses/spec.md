@@ -25,6 +25,11 @@ The system SHALL accept valid responses from signed-out visitors for published f
 - **WHEN** a respondent selects and submits two options for a multiple-choice question
 - **THEN** the owner can see both selected options in the recorded response
 
+#### Scenario: Retry after a successful submission loses confirmation
+
+- **WHEN** a respondent retries a submission after its response was stored and its confirmation was lost
+- **THEN** the system confirms the existing response and records a single entry for that submission
+
 ### Requirement: Owner response history
 
 The owner SHALL be able to open a dated list of responses and inspect answers as submitted, including after a form is updated or unpublished. The view SHALL explain when no responses have been received.

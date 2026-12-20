@@ -57,6 +57,12 @@ The editor SHALL save draft edits automatically after a short pause and report s
 - **WHEN** the draft save fails
 - **THEN** the editor displays a retryable error and keeps the current edits available
 
+#### Scenario: Another tab saved a newer draft
+
+- **WHEN** the editor discovers that its base version has changed
+- **THEN** the owner can recover unsaved edits on reload in the same tab and compare them with the saved draft
+- **AND** the editor writes a replacement only if the owner chooses to replace the version they reviewed
+
 ### Requirement: Confirm draft removals
 
 The editor SHALL ask for confirmation before removing a question or choice option.

@@ -2,7 +2,7 @@ import { createHash, randomUUID, timingSafeEqual } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { z } from 'zod'
 import { answerErrors, draftSchema, publicationErrors } from '../src/model.js'
-import type { Draft, Form } from '../src/model.js'
+import type { Draft, Form, ResponseEntry } from '../src/model.js'
 import type { FormStore } from './store.js'
 
 type Configuration = { demo: boolean; secureCookies: boolean; accounts: ReadonlyMap<string, string> }
@@ -12,6 +12,7 @@ const sessionDuration = 8 * 60 * 60
 const loginSchema = z.object({ email: z.email().max(254), password: z.string().max(256) })
 const responseSchema = z.object({
   revision: z.uuid(),
+  submissionId: z.uuid().optional(),
   answers: z.record(z.uuid(), z.union([z.string().max(4000), z.array(z.string().max(120)).max(20)])),
 })
 
@@ -56,6 +57,7 @@ export function createHandler(store: FormStore, configuration: Configuration) {
   const cookieFlags = '; Path=/; HttpOnly; SameSite=Lax' + (configuration.secureCookies ? '; Secure' : '')
   const configurationError = 'Hosted storage or reviewer credentials haven’t been configured.'
   const changed = { message: 'This form changed. Reload the page to get the latest version.' }
+  const draftChanged = { code: 'draft_conflict', message: 'A newer draft has been saved. Review both versions before saving your changes.' }
   const closed = { message: 'This form is no longer accepting responses.' }
 
   async function handle(req: Request, res: ServerResponse) {
@@ -118,30 +120,46 @@ export function createHandler(store: FormStore, configuration: Configuration) {
     if (resource === 'public') {
       if (action) return send(res, 404, missing)
       const publication = form.publication
-      if (!publication) return send(res, form.wasPublished ? 410 : 404, form.wasPublished ? closed : missing)
+      if (method !== 'POST' && !publication) return send(res, form.wasPublished ? 410 : 404, form.wasPublished ? closed : missing)
       if (method === 'GET') return send(res, 200, publication)
 
       if (method === 'POST') {
         const input = responseSchema.safeParse(await json(req))
-        if (!input.success) return send(res, 400, { message: 'Check your answers and try again.' })
-        if (input.data.revision !== publication.revision) return send(res, 409, changed)
-        const answers = input.data.answers
-        const errors = answerErrors(publication.draft, answers)
-        if (Object.keys(errors).length) return send(res, 422, { message: 'Check the highlighted answers.', errors })
-        const entry = {
-          id: randomUUID(),
-          createdAt: new Date().toISOString(),
-          answers: publication.draft.questions.map(question => {
-            const value = answers[question.id]
-            return { label: question.label, value: typeof value === 'string' ? value.trim() : value ?? '' }
-          }),
+        if (!input.success) {
+          if (!publication) return send(res, form.wasPublished ? 410 : 404, form.wasPublished ? closed : missing)
+          return send(res, 400, { message: 'Check your answers and try again.' })
         }
-        // Retry only competing writes to the same published revision.
+        const { answers, revision, submissionId } = input.data
+        const fingerprint = submissionId ? createHash('sha256')
+          .update(JSON.stringify([revision, Object.entries(answers).sort(([a], [b]) => a.localeCompare(b))]))
+          .digest('hex') : undefined
+        let entry: ResponseEntry | undefined
         let previous = row.document
         let current = form
-        for (let attempt = 0; attempt < 4; attempt += 1) {
-          if (!current.publication) return send(res, 410, closed)
-          if (current.publication.revision !== publication.revision) return send(res, 409, changed)
+        for (let attempt = 0; attempt <= 4; attempt += 1) {
+          // Check for a replay before checking the active revision, including after a competing write.
+          const existing = submissionId && current.responses.find(response => response.id === submissionId)
+          if (existing) {
+            if (existing.submissionFingerprint === fingerprint) return send(res, 200, {})
+            return send(res, 409, { message: 'Your earlier response was already submitted. Reload the form to send a new response.' })
+          }
+          const active = current.publication
+          if (!active) return send(res, current.wasPublished ? 410 : 404, current.wasPublished ? closed : missing)
+          if (active.revision !== revision) return send(res, 409, changed)
+          if (attempt === 4) break
+          if (!entry) {
+            const errors = answerErrors(active.draft, answers)
+            if (Object.keys(errors).length) return send(res, 422, { message: 'Check the highlighted answers.', errors })
+            entry = {
+              id: submissionId ?? randomUUID(),
+              createdAt: new Date().toISOString(),
+              submissionFingerprint: fingerprint,
+              answers: active.draft.questions.map(question => {
+                const value = answers[question.id]
+                return { label: question.label, value: typeof value === 'string' ? value.trim() : value ?? '' }
+              }),
+            }
+          }
           if (await store.replace({ ...current, responses: [entry, ...current.responses] }, previous)) return send(res, 201, {})
           const latest = await store.find(id)
           if (!latest) return send(res, 404, missing)
@@ -164,7 +182,7 @@ export function createHandler(store: FormStore, configuration: Configuration) {
         const input = draftSchema.safeParse(await json(req))
         if (!input.success) return send(res, 400, { message: 'Check the draft and try again.' })
         if (saving && JSON.stringify(input.data) === JSON.stringify(form.draft)) return send(res, 200, form)
-        if (stale) return send(res, 409, changed)
+        if (stale) return send(res, 409, draftChanged)
         form.draft = input.data
         if (publishing) {
           const errors = publicationErrors(form.draft)
@@ -181,7 +199,7 @@ export function createHandler(store: FormStore, configuration: Configuration) {
           form.wasPublished = true
         }
       } else if (unpublishing) {
-        if (stale) return send(res, 409, changed)
+        if (stale) return send(res, 409, draftChanged)
         form.publication = null
       } else {
         return send(res, 405, { message: 'This action is unavailable.' })
@@ -195,7 +213,7 @@ export function createHandler(store: FormStore, configuration: Configuration) {
         const latest = await store.find(id)
         if (!latest) return send(res, 404, missing)
         const current = JSON.parse(latest.document) as Form
-        if (current.updatedAt !== version) return send(res, 409, changed)
+        if (current.updatedAt !== version) return send(res, 409, draftChanged)
         form.responses = current.responses
         previous = latest.document
       }

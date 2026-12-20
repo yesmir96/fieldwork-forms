@@ -9,6 +9,7 @@ type DraftHistory = {
 
 type DraftAction =
   | { type: 'edit'; update: Partial<Draft>; group?: string }
+  | { type: 'reset'; draft: Draft }
   | { type: 'end-edit' }
   | { type: 'undo' }
   | { type: 'redo' }
@@ -21,6 +22,8 @@ export function createDraftHistory(draft: Draft): DraftHistory {
 
 export function updateDraftHistory(history: DraftHistory, action: DraftAction): DraftHistory {
   switch (action.type) {
+    case 'reset':
+      return createDraftHistory(action.draft)
     case 'edit': {
       const present = { ...history.present, ...action.update }
       if (

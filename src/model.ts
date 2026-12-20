@@ -20,7 +20,12 @@ export const draftSchema = z.object({
 export type Draft = z.infer<typeof draftSchema>
 export type Question = z.infer<typeof question>
 export type Published = { revision: string; draft: Draft }
-export type ResponseEntry = { id: string; createdAt: string; answers: { label: string; value: Answer }[] }
+export type ResponseEntry = {
+  id: string
+  createdAt: string
+  answers: { label: string; value: Answer }[]
+  submissionFingerprint?: string
+}
 export type Form = {
   id: string
   draft: Draft

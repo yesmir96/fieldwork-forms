@@ -6,7 +6,9 @@ import { ArrowLeft, BarChart3, Check, ChevronDown, CircleDot, CircleHelp, Clipbo
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import type { KeyboardEvent, Ref } from 'react'
 import { api, ApiError, message } from './api'
+import { DraftConflict } from './draft-conflict'
 import { createDraftHistory, updateDraftHistory } from './draft-history'
+import { readDraftBackup, writeDraftBackup } from './draft-recovery'
 import { defaultThankYou, editorQuestionType, isChoice, publicationErrors, status, types } from './model'
 import type { Draft, Errors, Form, Question } from './model'
 import { Respondent, ThankYou } from './respondent'
@@ -98,14 +100,18 @@ function editableForm(form: Form): Form {
 
 export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle> }) {
   const [form, setForm] = useState(() => editableForm(initial))
-  const [history, dispatchDraft] = useReducer(updateDraftHistory, form.draft, createDraftHistory)
+  const [backup] = useState(() => readDraftBackup(initial.id))
+  const [history, dispatchDraft] = useReducer(updateDraftHistory, backup?.draft ?? form.draft, createDraftHistory)
   const draft = history.present
   const [pane, setPane] = useState<'edit' | 'preview'>('edit')
   const [busy, setBusy] = useState<PublishAction | ''>('')
   const [failure, setFailure] = useState<{ action: PublishAction; detail: string } | null>(null)
   const [saving, setSaving] = useState(false)
-  const [saveFailure, setSaveFailure] = useState<{ draft: Draft; detail: string; conflict: boolean } | null>(null)
+  const [saveFailure, setSaveFailure] = useState<{ draft: Draft; detail: string } | null>(null)
+  const [conflict, setConflict] = useState(() => Boolean(backup && backup.version !== initial.updatedAt && !sameDraft(backup.draft, form.draft)))
+  const [reviewingConflict, setReviewingConflict] = useState(false)
   const savedForm = useRef(form)
+  const draftBaseVersion = useRef(backup?.version ?? initial.updatedAt)
   const latestDraft = useRef(draft)
   const pendingSave = useRef<Promise<boolean> | null>(null)
   const flushing = useRef(false)
@@ -125,7 +131,7 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
   const isDirty = !sameDraft(draft, form.draft)
-  const saveError = isDirty && (saveFailure?.draft === draft || saveFailure?.conflict) ? saveFailure : null
+  const saveError = isDirty && saveFailure?.draft === draft ? saveFailure : null
   const errors = showValidation ? { ...remoteErrors, ...publicationErrors(draft) } : {}
   const url = new URL('/f/' + form.id, window.location.origin).href
   const removal = confirmation?.type === 'question' || confirmation?.type === 'option' ? confirmation : null
@@ -137,6 +143,7 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
   const acceptWrite = useCallback((next: Form) => {
     const editable = editableForm(next)
     savedForm.current = editable
+    draftBaseVersion.current = editable.updatedAt
     setForm(editable)
   }, [])
 
@@ -150,7 +157,8 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
         acceptWrite(await api<Form>('/forms/' + id, 'PUT', snapshot, updatedAt))
         return true
       } catch (error) {
-        setSaveFailure({ draft: snapshot, detail: message(error), conflict: error instanceof ApiError && error.status === 409 })
+        if (error instanceof ApiError && error.code === 'draft_conflict') setConflict(true)
+        else setSaveFailure({ draft: snapshot, detail: message(error) })
         return false
       } finally {
         pendingSave.current = null
@@ -160,24 +168,27 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
     return pendingSave.current
   }, [acceptWrite])
 
-  useLayoutEffect(() => { latestDraft.current = draft }, [draft])
+  useLayoutEffect(() => {
+    latestDraft.current = draft
+    writeDraftBackup(form.id, isDirty ? { draft, version: draftBaseVersion.current } : null)
+  }, [draft, form.id, form.updatedAt, isDirty])
 
   useEffect(() => {
-    if (!isDirty || busy || saving || saveError) return
+    if (!isDirty || busy || saving || saveError || conflict) return
     const timer = window.setTimeout(() => {
       if (!flushing.current) void saveDraft(draft)
     }, autosaveDelay)
     return () => window.clearTimeout(timer)
-  }, [busy, draft, isDirty, saveDraft, saveError, saving])
+  }, [busy, conflict, draft, isDirty, saveDraft, saveError, saving])
 
   useEffect(() => {
-    const reconnect = () => setSaveFailure(failure => failure?.conflict ? failure : null)
+    const reconnect = () => setSaveFailure(null)
     window.addEventListener('online', reconnect)
     return () => window.removeEventListener('online', reconnect)
   }, [])
 
   async function flushDraft() {
-    if (busy || flushing.current) return false
+    if (busy || flushing.current || conflict && isDirty) return false
     flushing.current = true
     try {
       if (pendingSave.current && !await pendingSave.current) return false
@@ -278,7 +289,7 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
   }
 
   async function persist(action: PublishAction) {
-    if (busy || flushing.current) return
+    if (busy || flushing.current || conflict) return
     setFailure(null)
     if (action === 'publish') {
       setPublishMenuOpen(false)
@@ -313,7 +324,10 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
         requestAnimationFrame(() => publishButton.current?.focus())
       }
     } catch (error) {
-      if (error instanceof ApiError && error.errors) {
+      if (error instanceof ApiError && error.code === 'draft_conflict') {
+        setConflict(true)
+        setConfirmation(null)
+      } else if (error instanceof ApiError && error.errors) {
         setRemoteErrors(error.errors)
       } else {
         setFailure({ action, detail: message(error) })
@@ -353,13 +367,24 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
     patch({ thankYou: { title: '', message: '', ...draft.thankYou, [field]: value } }, 'thank-you-' + field)
   }
 
+  function resolveConflict(next: Form, useSaved = false) {
+    acceptWrite(next)
+    if (useSaved) dispatchDraft({ type: 'reset', draft: savedForm.current.draft })
+    setConflict(false)
+    setSaveFailure(null)
+    setFailure(null)
+    setShowValidation(false)
+    setRemoteErrors({})
+    requestAnimationFrame(() => publishButton.current?.focus())
+  }
+
   const questionCount = draft.questions.length
 
   return (
     <main id="main-content" tabIndex={-1} className="workspace editor-workspace" onKeyDown={handleUndoShortcut}>
       <div className="editor-heading">
         <a className="back-link" href="/" onClick={async event => {
-          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || saveError || (!isDirty && !saving && !busy)) return
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || saveError || conflict || (!isDirty && !saving && !busy)) return
           event.preventDefault()
           if (await flushDraft()) window.location.assign('/')
         }}><ArrowLeft size={16} /> All forms</a>
@@ -367,10 +392,11 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
           <div className="heading-name"><h1>{draft.title.trim() || 'Untitled form'}</h1><span className={'status-pill ' + status(form).toLowerCase()}><i />{status(form)}</span></div>
           <div className="form-actions">
             <div className="save-control">
-              <span className={saveError ? 'save-note save-error' : 'save-note'} role="status" aria-label="Draft save status">
-                {saveError ? 'Couldn’t save' : isDirty || saving ? 'Saving…' : <><Check size={14} aria-hidden="true" /> Saved</>}
+              <span className={saveError || conflict ? 'save-note save-error' : 'save-note'} role="status" aria-label="Draft save status">
+                {conflict ? 'Newer draft available' : saveError ? 'Couldn’t save' : isDirty || saving ? 'Saving…' : <><Check size={14} aria-hidden="true" /> Saved</>}
               </span>
-              {saveError && <button className="quiet slim" type="button" disabled={Boolean(busy)}
+              {conflict && <button className="quiet slim" type="button" onClick={() => setReviewingConflict(true)}>Review versions</button>}
+              {!conflict && saveError && <button className="quiet slim" type="button" disabled={Boolean(busy)}
                 onClick={() => void saveDraft(draft)}>Retry</button>}
             </div>
             <div className="publish-control" ref={publishControl}
@@ -387,7 +413,7 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
                 }
               }}>
               <div className="publish-buttons">
-                <button className="primary" ref={publishButton} aria-disabled={Boolean(busy)} onClick={() => void persist('publish')}>
+                <button className="primary" ref={publishButton} aria-disabled={Boolean(busy) || conflict} onClick={() => void persist('publish')}>
                   {busy === 'publish' ? 'Publishing…' : form.publication ? 'Publish changes' : 'Publish'}
                 </button>
                 {form.publication && (
@@ -412,7 +438,7 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
                     </label>
                   )}
                   <a className="quiet" href={url} target="_blank" rel="noreferrer"><ExternalLink size={16} /> Open form</a>
-                  <button className="quiet unpublish-action" type="button" disabled={Boolean(busy)} onClick={() => {
+                  <button className="quiet unpublish-action" type="button" disabled={Boolean(busy) || conflict} onClick={() => {
                     publishOptions.current?.focus()
                     setPublishMenuOpen(false)
                     setFailure(null)
@@ -579,6 +605,10 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
           </div>
         </div>
       </dialog>
+      {reviewingConflict && <DraftConflict id={form.id} draft={draft}
+        onUseSaved={latest => resolveConflict(latest, true)}
+        onReplace={async version => resolveConflict(await api<Form>('/forms/' + form.id, 'PUT', draft, version))}
+        onClose={() => setReviewingConflict(false)} />}
     </main>
   )
 }
