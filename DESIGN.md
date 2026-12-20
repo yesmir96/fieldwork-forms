@@ -9,6 +9,7 @@ Keep it visible beside the editor on desktop so creators can check the responden
 The MVP helps small teams create a form, share it, and collect responses. The assignment requires login and form creation. Publishing and response review are proposed additions so the reviewer can try the complete workflow.
 
 - **Workflow patterns.** Use the reference for keyboard-accessible list filters, autosave feedback, destructive confirmations, and the editor with live preview. Check that these workflows reflow on narrow screens and keep mobile controls at least 44 px wide and tall. [Common SaaS Workflow Patterns](https://gist.github.com/d4ef3a652872cb5a91aa529db98d62dd)
+- **Workflow style reference.** Use warm paper surfaces, lightweight serif headings, fine dividers, and outlined actions across the existing Shorty screens.
 - **Tally editor screenshot.** Use its white form surface, generous space between questions, large title, and clear primary action as visual cues.
 - **Systeme.io setup screenshot.** Use its visible labels, grouped inputs, and clear draft and next-step actions as interaction cues.
 - **Our editor.** Give the question list and respondent preview their own columns. Use one slim header for navigation, save status, and publishing.
@@ -17,16 +18,17 @@ The MVP helps small teams create a form, share it, and collect responses. The as
 
 | Role | Token | Value |
 | --- | --- | --- |
-| Workspace background | `--canvas` | `#F7F7F5` |
+| Workspace background | `--canvas` | `#F8F6F1` |
 | Paper and input surfaces | `--surface` | `#FFFFFF` |
-| Primary text and buttons | `--ink` | `#20201E` |
-| Helper text | `--text-muted` | `#5C5B56` |
-| Section dividers | `--divider` | `#E0DFDA` |
-| Field outlines | `--control-border` | `#87867E` |
-| Keyboard focus | `--focus` | `#3D3D39` |
+| Tinted surface | `--paper-tint` | `#FBF9F4` |
+| Primary text | `--ink` | `#25231F` |
+| Helper text | `--text-muted` | `#625D54` |
+| Section dividers | `--divider` | `#E6E0D6` |
+| Field outlines | `--control-border` | `#8A8174` |
+| Active tabs and keyboard focus | `--sage` | `#547E69` |
 | Error text and outline | `--error` | `#9B2525` |
 
-Use Inter with a system sans-serif fallback. Set the form title at 32/40 px, section headings at 20/28 px, body text at 16/24 px, and labels and helper text at 14/20 px. Use spacing steps of 4, 8, 12, 16, 24, 32, and 48 px. Give controls an 8 px radius and a 44 px minimum target size. Use white text on charcoal primary buttons, a 2 px focus outline with a 2 px offset, and written labels alongside status or error colors.
+Use locally hosted Crimson Pro at weight 300 for headings and Inter for body text and controls. Use an 8 px radius on controls, a 12 px radius on cards, and a 44 px minimum target size. Give main actions an ink outline and reserve the shadow for the preview and floating menu. Use a 2 px focus outline with a 2 px offset and written labels alongside status or error colors.
 
 ## Screen layout and behavior
 
@@ -36,10 +38,10 @@ Use Inter with a system sans-serif fallback. Set the form title at 32/40 px, sec
 | Forms | Show the title, status, and date for each form. Default to All forms sorted by Last edited. Offer Draft and Published filters and A–Z and Last created sorting. Use **New form** as the main action. Put a delete button beside each form and confirm with the form name before deleting it. |
 | Editor | Show the form title and description above its question list. Offer Free text, Single choice, and Multiple choice with a distinct icon for each. Give each question a label, a required setting, and keyboard-accessible move and remove controls. |
 | Live preview | Use the same React renderer as the public form. Show draft changes immediately. Allow the creator to try validation here without recording a response. |
-| Published form | Use a single white column up to 600 px wide. Keep labels visible, show validation beside the affected question, and display a confirmation after submission. |
+| Published form | Use a single white column up to 650 px wide. Keep labels visible, show validation beside the affected question, and display a confirmation after submission. |
 | Responses | Show a useful empty state before the first response, then a simple dated list with each submission’s answers available on selection. |
 
-At 1024 px and wider, use two columns with a 32 px gap in a container capped at 1280 px. Keep the editing column slightly wider. Below 1024 px, use one pane at a time with clearly labeled Edit and Preview controls. At 390 px, use 16 px side padding and let the header wrap. Keep Publish reachable without covering the content.
+At 1024 px and wider, use two columns with a 36 px gap in a container capped at 1160 px. Keep the editing column slightly wider. Below 1024 px, use one pane at a time with clearly labeled Edit and Preview controls. At 390 px, use 16 px side padding and let the header wrap. Keep Publish reachable without covering the content.
 
 Show a skip link on keyboard focus and provide links to move between editing and preview on desktop. Announce filter results, sort order, and changes to the preview's question count without interrupting text entry.
 
