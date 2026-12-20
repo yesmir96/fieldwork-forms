@@ -166,7 +166,7 @@ function Forms() {
       {error && <p className="field-error" role="alert">{error}</p>}
       {!!forms.length && (
         <div className="forms-controls" role="group" aria-label="Form list controls">
-          <FormsMenu label="Filter by status" caption={filter === 'All' ? 'All statuses' : filter} icon={ListFilter}
+          <FormsMenu label="Filter by status" caption={filter} icon={ListFilter}
             value={filter} options={statusOptions} onSelect={setFilter} triggerRef={statusButton} />
           <FormsMenu label="Sort by" caption={sortNames[sortBy]} icon={ArrowDownWideNarrow}
             value={sortBy} options={sortOptions} onSelect={setSortBy} />
