@@ -8,6 +8,7 @@ Keep it visible beside the editor on desktop so creators can check the responden
 
 The MVP helps small teams create a form, share it, and collect responses. The assignment requires login and form creation. Publishing and response review are proposed additions so the reviewer can try the complete workflow.
 
+- **Workflow patterns.** Use the reference for keyboard-accessible list filters, autosave feedback, destructive confirmations, and the editor with live preview. Check that these workflows reflow on narrow screens and keep mobile controls at least 44 px wide and tall. [Common SaaS Workflow Patterns](https://gist.github.com/d4ef3a652872cb5a91aa529db98d62dd)
 - **Tally editor screenshot.** Use its white form surface, generous space between questions, large title, and clear primary action as visual cues.
 - **Systeme.io setup screenshot.** Use its visible labels, grouped inputs, and clear draft and next-step actions as interaction cues.
 - **Our editor.** Give the question list and respondent preview their own columns. Use one slim header for navigation, save status, and publishing.
