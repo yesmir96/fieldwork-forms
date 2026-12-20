@@ -1,4 +1,4 @@
-import { ArrowRight, CircleCheck, FileText } from 'lucide-react'
+import { ArrowRight, CircleCheck } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ApiError, api, message } from './api'
@@ -28,6 +28,7 @@ export function Respondent({ draft, preview = false, onSubmit }: {
   const [failure, setFailure] = useState('')
   const [state, setState] = useState<'ready' | 'pending' | 'sent'>('ready')
   const completion = useRef<HTMLDivElement>(null)
+  const Heading = preview ? 'h2' : 'h1'
 
   useEffect(() => {
     if (state === 'sent') completion.current?.focus()
@@ -72,8 +73,8 @@ export function Respondent({ draft, preview = false, onSubmit }: {
   return (
     <form className="respondent" onSubmit={submit} noValidate>
       <div className="paper-intro">
-        <span className="paper-icon"><FileText size={20} strokeWidth={1.7} /></span>
-        <h2>{draft.title.trim() || 'Untitled form'}</h2>
+        <img className="brand-mark" src="/shorty-mark.png" alt="Shorty" width={36} height={36} />
+        <Heading>{draft.title.trim() || 'Untitled form'}</Heading>
         {draft.description && <p>{draft.description}</p>}
       </div>
       <div className="response-fields">

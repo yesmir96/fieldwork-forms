@@ -507,7 +507,7 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
               </>}
             </section>
             <aside className="preview-pane" aria-label="Live preview">
-              <div className="preview-heading"><Eye size={17} strokeWidth={1.7} /> <h2>Live preview</h2><span>Respondent view</span></div>
+              <div className="preview-heading"><Eye size={17} strokeWidth={1.7} aria-hidden="true" /> <h2>Live preview</h2></div>
               <div className="preview-paper">{view === 'form' ? <Respondent preview draft={draft} /> : <ThankYou preview draft={draft} />}</div>
             </aside>
           </div>
@@ -523,7 +523,11 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
               </details>)}
             </div>
           ) : (
-            <div className="empty-state"><span className="symbol"><ClipboardList size={24} /></span><h3>No responses yet</h3><p>Responses will appear here after someone submits the form.</p></div>
+            <div className="empty-state">
+              <span className="symbol" aria-hidden="true"><ClipboardList size={24} /></span>
+              <h3>No responses yet</h3>
+              <p>{form.publication ? 'Share the public link to collect responses.' : 'Publish your form to start collecting responses.'}</p>
+            </div>
           )}
         </section>
       )}

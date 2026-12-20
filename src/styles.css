@@ -50,8 +50,8 @@ button svg, a svg { flex: none; }
 .header-inner { display: flex; align-items: center; justify-content: space-between; margin: auto; max-width: 1280px; padding: 0 36px; min-height: 64px; gap: 16px; }
 .brand { display: inline-flex; gap: 10px; align-items: center; text-decoration: none; font-size: 19px; font-weight: 700; letter-spacing: -.035em; }
 .brand-mark { display: block; flex: none; }
-.symbol, .paper-icon, .row-icon { display: grid; place-items: center; border-radius: 9px; flex: none; }
-.symbol, .paper-icon, .row-icon { background: var(--soft); color: #474741; width: 44px; height: 44px; }
+.symbol, .row-icon { display: grid; place-items: center; border-radius: 9px; flex: none; }
+.symbol, .row-icon { background: var(--soft); color: #474741; width: 44px; height: 44px; }
 
 .workspace { max-width: 1280px; padding: 0 36px 56px; margin: auto; }
 .forms-workspace { max-width: 1000px; padding-top: 64px; }
@@ -144,11 +144,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: #2d2d29; width: 16px
 .preview-pane { background: #eeeee9; border: 1px solid #dfded7; border-radius: 14px; position: sticky; top: 18px; padding: 14px 15px 15px; }
 .preview-heading { min-height: 29px; display: flex; align-items: center; gap: 8px; padding: 0 4px 10px; color: #4d4c46; }
 .preview-heading h2 { font-size: 14px; font-weight: 650; }
-.preview-heading span { margin-left: auto; font-size: 12px; color: var(--text-muted); }
 .preview-paper { background: var(--surface); border: 1px solid #e0dfd9; border-radius: 10px; overflow: hidden; }
 .respondent { padding: 30px; }
-.paper-icon { margin-bottom: 14px; }
-.paper-intro h2 { font-size: clamp(26px,3vw,34px); font-weight: 690; letter-spacing: -.052em; line-height: 1.16; overflow-wrap: anywhere; }
+.paper-intro .brand-mark { margin-bottom: 14px; }
+.paper-intro :is(h1, h2) { font-size: clamp(26px,3vw,34px); font-weight: 690; letter-spacing: -.052em; line-height: 1.16; overflow-wrap: anywhere; }
 .paper-intro p { color: var(--text-muted); margin-top: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .response-fields { display: grid; gap: 22px; margin-top: 27px; }
 .answer-field label, .answer-field legend { font-size: 15px; font-weight: 620; overflow-wrap: anywhere; }
@@ -226,5 +225,4 @@ dialog::backdrop { background: #23232165; }
 }
 @media (max-width: 374px) {
   .row-arrow { display: none; }
-  .preview-heading span { display: none; }
 }

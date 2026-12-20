@@ -47,7 +47,7 @@ function SignIn({ demo, onSignIn }: { demo: boolean; onSignIn: (owner: string) =
     <main className="signin">
       <form className="signin-paper" onSubmit={signIn}>
         <h1>Sign in</h1>
-        <p className="muted">Short forms. No tallying required.</p>
+        <p className="muted">Quick forms. No tallying required.</p>
         <label className="editor-field"><span>Email</span><input type="email" required autoComplete="username" value={email} onChange={event => setEmail(event.target.value)} /></label>
         <div className="editor-field">
           <label htmlFor="sign-in-password">Password</label>
@@ -63,7 +63,7 @@ function SignIn({ demo, onSignIn }: { demo: boolean; onSignIn: (owner: string) =
         </div>
         {error && <p className="field-error" role="alert">{error}</p>}
         <button className="primary" disabled={pending}>{pending ? 'Signing in…' : 'Sign in'} <ArrowRight size={16} /></button>
-        {demo && <div className="demo-info"><p>Trying the local demo?</p><button className="quiet" type="button" onClick={() => { setEmail(demoEmail); setPassword(demoPassword); setError('') }}>Use demo credentials</button></div>}
+        {demo && <div className="demo-info"><button className="quiet" type="button" onClick={() => { setEmail(demoEmail); setPassword(demoPassword); setError('') }}>Use demo credentials</button></div>}
       </form>
     </main></>
   )
@@ -94,7 +94,7 @@ function Forms() {
 
   return (
     <main className="workspace forms-workspace">
-      <div className="heading-row"><div><h1>Forms</h1><p className="muted">Create forms and collect responses.</p></div>
+      <div className="heading-row"><h1>Forms</h1>
         <button className="primary" disabled={pending} onClick={() => void create()}><Plus size={18} /> {pending ? 'Creating…' : 'New form'}</button>
       </div>
       {error && <p className="field-error" role="alert">{error}</p>}

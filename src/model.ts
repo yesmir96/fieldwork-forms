@@ -32,8 +32,8 @@ export type Form = {
 export type Answers = Record<string, string>
 export type Errors = Record<string, string>
 export const defaultThankYou = {
-  title: 'Thanks for responding.',
-  message: 'Your response has been submitted.',
+  title: 'Thank you',
+  message: 'Your response was submitted.',
 }
 
 export function thankYouText(draft: Draft) {
