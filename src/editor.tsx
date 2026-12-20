@@ -2,16 +2,17 @@ import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, us
 import type { DragEndEvent } from '@dnd-kit/core'
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { ArrowLeft, BarChart3, Check, ChevronDown, CircleHelp, ClipboardList, ExternalLink, Eye, EyeOff, GripVertical, Link2, List, Plus, Redo2, Text, Trash2, Type, Undo2 } from 'lucide-react'
+import { ArrowLeft, BarChart3, Check, ChevronDown, CircleDot, CircleHelp, ClipboardList, ExternalLink, Eye, EyeOff, GripVertical, Link2, ListChecks, Plus, Redo2, Text, Trash2, Undo2 } from 'lucide-react'
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import type { KeyboardEvent, Ref } from 'react'
 import { api, ApiError, message } from './api'
 import { createDraftHistory, updateDraftHistory } from './draft-history'
-import { defaultThankYou, publicationErrors, status, types } from './model'
+import { defaultThankYou, editorQuestionType, isChoice, publicationErrors, status, types } from './model'
 import type { Draft, Errors, Form, Question } from './model'
 import { Respondent, ThankYou } from './respondent'
 
-const icons = { short: Type, long: Text, choice: List }
+const icons = { text: Text, choice: CircleDot, multiple: ListChecks }
+const questionTypes = Object.keys(types) as (keyof typeof types)[]
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
 type PublishAction = 'publish' | 'unpublish'
@@ -31,7 +32,8 @@ function QuestionCard({ field, index, count, errors, onChange, onRemove, onRemov
   onRemoveOption: (index: number) => void
 }) {
   const sortable = useSortable({ id: field.id, disabled: count < 2 })
-  const Icon = icons[field.type]
+  const type = editorQuestionType(field.type)
+  const Icon = icons[type]
   const labelError = errors[field.id]
   const optionError = errors[field.id + '-options']
   return (
@@ -45,7 +47,7 @@ function QuestionCard({ field, index, count, errors, onChange, onRemove, onRemov
             aria-label={'Reorder question ' + (index + 1)} title="Drag to reorder">
             <GripVertical size={19} aria-hidden="true" />
           </button>
-          <span className="field-type"><Icon size={15} /> {types[field.type]}</span>
+          <span className="field-type"><Icon size={15} aria-hidden="true" /> {types[type]}</span>
         </div>
         <div className="question-tools">
           <button type="button" className="icon-button remove" aria-label={`Remove question ${index + 1}`} title="Remove question" onClick={onRemove}><Trash2 size={16} /></button>
@@ -58,12 +60,12 @@ function QuestionCard({ field, index, count, errors, onChange, onRemove, onRemov
           onChange={event => onChange({ ...field, label: event.target.value }, field.id + '-label')} />
       </label>
       {labelError && <p id={field.id + '-label-error'} className="field-error" role="alert">{labelError}</p>}
-      {field.type === 'choice' && (
+      {isChoice(field.type) && (
         <fieldset className="options-editor" aria-describedby={optionError ? field.id + '-options-error' : undefined}>
           <legend>Options</legend>
           {field.options.map((option, optionIndex) => (
             <div className="choice-row" key={optionIndex}>
-              <span className="choice-dot" aria-hidden="true" />
+              <span className={'choice-marker ' + field.type} aria-hidden="true" />
               <input aria-label={'Option ' + (optionIndex + 1)} maxLength={120} placeholder={'Option ' + (optionIndex + 1)} value={option}
                 onChange={event => onChange({
                   ...field, options: field.options.map((item, i) => i === optionIndex ? event.target.value : item),
@@ -88,16 +90,22 @@ function QuestionCard({ field, index, count, errors, onChange, onRemove, onRemov
 const autosaveDelay = 650
 const sameDraft = (first: Draft, second: Draft) => JSON.stringify(first) === JSON.stringify(second)
 
+function editableForm(form: Form): Form {
+  // Keep older published revisions intact while presenting one text type in the editor.
+  const questions = form.draft.questions.map(field => ({ ...field, type: editorQuestionType(field.type) }))
+  return { ...form, draft: { ...form.draft, questions } }
+}
+
 export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle> }) {
-  const [form, setForm] = useState(initial)
-  const [history, dispatchDraft] = useReducer(updateDraftHistory, initial.draft, createDraftHistory)
+  const [form, setForm] = useState(() => editableForm(initial))
+  const [history, dispatchDraft] = useReducer(updateDraftHistory, form.draft, createDraftHistory)
   const draft = history.present
   const [pane, setPane] = useState<'edit' | 'preview'>('edit')
   const [busy, setBusy] = useState<PublishAction | ''>('')
   const [failure, setFailure] = useState<{ action: PublishAction; detail: string } | null>(null)
   const [saving, setSaving] = useState(false)
   const [saveFailure, setSaveFailure] = useState<{ draft: Draft; detail: string; conflict: boolean } | null>(null)
-  const savedForm = useRef(initial)
+  const savedForm = useRef(form)
   const latestDraft = useRef(draft)
   const pendingSave = useRef<Promise<boolean> | null>(null)
   const flushing = useRef(false)
@@ -127,8 +135,9 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
     : removal?.field.label.trim() || 'Untitled question'
 
   const acceptWrite = useCallback((next: Form) => {
-    savedForm.current = next
-    setForm(next)
+    const editable = editableForm(next)
+    savedForm.current = editable
+    setForm(editable)
   }, [])
 
   const saveDraft = useCallback((snapshot: Draft) => {
@@ -262,8 +271,8 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
     if (from >= 0 && to >= 0) patch({ questions: arrayMove(draft.questions, from, to) })
   }
 
-  function add(type: Question['type']) {
-    const field: Question = { id: crypto.randomUUID(), type, label: '', required: false, options: type === 'choice' ? ['', ''] : [] }
+  function add(type: keyof typeof types) {
+    const field: Question = { id: crypto.randomUUID(), type, label: '', required: false, options: isChoice(type) ? ['', ''] : [] }
     patch({ questions: [...draft.questions, field] })
     requestAnimationFrame(() => document.getElementById('edit-' + field.id)?.focus())
   }
@@ -462,11 +471,11 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
                       onChange={event => patch({ description: event.target.value }, 'description')} />
                   </label>
                 </> : <>
-                  <label className="editor-field"><span>Thank-you title</span>
+                  <label className="editor-field"><span>Title</span>
                     <input maxLength={120} value={draft.thankYou?.title ?? ''} placeholder={defaultThankYou.title}
                       onChange={event => editThankYou('title', event.target.value)} />
                   </label>
-                  <label className="editor-field"><span>Thank-you message</span>
+                  <label className="editor-field"><span>Message</span>
                     <textarea rows={4} maxLength={1200} value={draft.thankYou?.message ?? ''} placeholder={defaultThankYou.message}
                       onChange={event => editThankYou('message', event.target.value)} />
                   </label>
@@ -499,9 +508,11 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
                 </DndContext>
                 <div className="add-controls" id="question-types" tabIndex={-1}>
                   <span>Add question</span>
-                  <div>{Object.entries(types).map(([key, label]) => (
-                    <button type="button" className="secondary" key={key} disabled={draft.questions.length >= 50} onClick={() => add(key as Question['type'])}><Plus size={15} /> {label}</button>
-                  ))}</div>
+                  <div>{questionTypes.map(type => {
+                    const Icon = icons[type]
+                    return <button type="button" className="secondary" key={type} disabled={draft.questions.length >= 50}
+                      onClick={() => add(type)}><Icon size={16} aria-hidden="true" /> {types[type]}</button>
+                  })}</div>
                 </div>
                 {errors.questions && <p className="field-error" role="alert">{errors.questions}</p>}
               </>}
@@ -519,7 +530,14 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
             <div className="response-list">
               {form.responses.map(item => <details key={item.id}>
                 <summary>{date.format(new Date(item.createdAt))}</summary>
-                <dl>{item.answers.map((answer, index) => <div key={index}><dt>{answer.label}</dt><dd>{answer.value || 'No answer'}</dd></div>)}</dl>
+                <dl>{item.answers.map(({ label, value }, index) => (
+                  <div key={index}>
+                    <dt>{label}</dt>
+                    <dd>{!value.length ? 'No answer' : typeof value === 'string' ? value : (
+                      <ul>{value.map(option => <li key={option}>{option}</li>)}</ul>
+                    )}</dd>
+                  </div>
+                ))}</dl>
               </details>)}
             </div>
           ) : (

@@ -33,7 +33,7 @@ Use Inter with a system sans-serif fallback. Set the form title at 32/40 px, sec
 | --- | --- |
 | Sign in | Narrow column with visible email and password labels. Put the demo credentials in the reviewer handoff. |
 | Forms | Simple list showing title, Draft, Published, or Unpublished status, and last edit. Use **New form** as the main action. |
-| Editor | Show the form title and description above its question list. Start with short text, long text, and single choice. Give each question a label, a required setting, and keyboard-accessible move and remove controls. |
+| Editor | Show the form title and description above its question list. Offer Free text, Single choice, and Multiple choice with a distinct icon for each. Give each question a label, a required setting, and keyboard-accessible move and remove controls. |
 | Live preview | Use the same React renderer as the public form. Show draft changes immediately. Allow the creator to try validation here without recording a response. |
 | Published form | Use a single white column up to 600 px wide. Keep labels visible, show validation beside the affected question, and display a confirmation after submission. |
 | Responses | Show a useful empty state before the first response, then a simple dated list with each submission’s answers available on selection. |
@@ -56,7 +56,7 @@ At 1024 px and wider, use two columns with a 32 px gap in a container capped at 
 **Workshop feedback**
 
 - How useful was the workshop? Single choice, required. Options are Very useful, Somewhat useful, and Not useful.
-- What should we improve? Long text, optional.
+- What should we improve? Free text, optional.
 
 ## Publishing controls
 

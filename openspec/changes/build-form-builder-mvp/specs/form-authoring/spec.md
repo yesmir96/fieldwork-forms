@@ -8,11 +8,11 @@ Let creators build a form, save it as a draft, and check what respondents will s
 
 ### Requirement: Create and edit drafts
 
-An owner SHALL be able to create and reopen a draft, edit its title and description, and add, edit, move, or remove short text, long text, and single-choice questions with visible labels and configurable required settings.
+An owner SHALL be able to create and reopen a draft, edit its title and description, and add, edit, move, or remove free-text, single-choice, and multiple-choice questions with visible labels and configurable required settings.
 
 #### Scenario: Create and reopen a form
 
-- **WHEN** autosave completes for a titled form with one required single-choice question and one optional long-text question
+- **WHEN** autosave completes for a titled form with free-text, single-choice, and multiple-choice questions
 - **THEN** reopening it from Forms shows the saved details, options, field order, and required settings
 
 ### Requirement: Automatic draft saving

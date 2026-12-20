@@ -2,8 +2,8 @@ import { ArrowRight, CircleCheck } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ApiError, api, message } from './api'
-import { answerErrors, thankYouText } from './model'
-import type { Answers, Draft, Errors, Published } from './model'
+import { answerErrors, isChoice, thankYouText } from './model'
+import type { Answer, Answers, Draft, Errors, Published } from './model'
 
 export function ThankYou({ draft, preview = false, onReset }: { draft: Draft; preview?: boolean; onReset?: () => void }) {
   const { title, message } = thankYouText(draft)
@@ -34,7 +34,7 @@ export function Respondent({ draft, preview = false, onSubmit }: {
     if (state === 'sent') completion.current?.focus()
   }, [state])
 
-  function change(id: string, value: string) {
+  function change(id: string, value: Answer) {
     setAnswers(current => ({ ...current, [id]: value }))
     setErrors(current => ({ ...current, [id]: '' }))
     if (failure) setFailure('')
@@ -87,16 +87,25 @@ export function Respondent({ draft, preview = false, onSubmit }: {
             'aria-describedby': error ? field.id + '-error' : undefined,
           }
           const options = field.options.map(option => option.trim())
+          const answer = answers[field.id]
+          const multiple = field.type === 'multiple'
+          const selected = Array.isArray(answer) ? answer.filter(option => options.includes(option)) : []
+          const text = typeof answer === 'string' ? answer : ''
+          const firstOption = options.findIndex(Boolean)
           return (
             <div key={field.id} className="answer-field">
-              {field.type === 'choice' ? (
-                <fieldset aria-describedby={attributes['aria-describedby']}>
+              {isChoice(field.type) ? (
+                <fieldset aria-describedby={attributes['aria-describedby']} aria-invalid={Boolean(error)}>
                   <legend>{label}{field.required && <span className="sr-only"> (required)</span>}</legend>
                   {options.map((option, index) => (
-                    <label className="radio-option" key={index}>
-                      <input id={index === 0 ? field.id : undefined} type="radio" name={field.id}
-                        required={field.required} value={option} checked={Boolean(option) && answers[field.id] === option}
-                        disabled={!option} onChange={() => change(field.id, option)} />
+                    <label className="answer-option" key={index}>
+                      <input id={index === firstOption ? field.id : undefined} type={multiple ? 'checkbox' : 'radio'} name={field.id}
+                        required={!multiple && field.required} value={option}
+                        checked={Boolean(option) && (multiple ? selected.includes(option) : text === option)}
+                        disabled={!option} onChange={event => {
+                          if (!multiple) change(field.id, option)
+                          else change(field.id, event.target.checked ? [...selected, option] : selected.filter(value => value !== option))
+                        }} />
                       {option || 'Option ' + (index + 1)}
                     </label>
                   ))}
@@ -104,9 +113,9 @@ export function Respondent({ draft, preview = false, onSubmit }: {
               ) : (
                 <label>
                   <span className="answer-label">{label}</span>
-                  {field.type === 'long'
-                    ? <textarea {...attributes} rows={3} maxLength={4000} required={field.required} placeholder="Write your answer…" value={answers[field.id] ?? ''} onChange={event => change(field.id, event.target.value)} />
-                    : <input {...attributes} type="text" maxLength={300} required={field.required} placeholder="Your answer" value={answers[field.id] ?? ''} onChange={event => change(field.id, event.target.value)} />}
+                  {field.type === 'short'
+                    ? <input {...attributes} type="text" maxLength={300} required={field.required} placeholder="Your answer" value={text} onChange={event => change(field.id, event.target.value)} />
+                    : <textarea {...attributes} rows={3} maxLength={4000} required={field.required} placeholder="Write your answer…" value={text} onChange={event => change(field.id, event.target.value)} />}
                 </label>
               )}
               {error && <p className="field-error" id={field.id + '-error'} role="alert">{error}</p>}

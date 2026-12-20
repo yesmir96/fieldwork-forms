@@ -14,7 +14,7 @@ Small teams need a quick way to create a feedback or intake form and see what pe
 
 ### Features chosen for the demo
 
-- Build a React and TypeScript editor for short text, long text, and single-choice questions. Use a neutral gray and white design with question controls on the left and the live preview on the right on desktop. Use separate Edit and Preview views on narrow screens.
+- Build a React and TypeScript editor for free-text, single-choice, and multiple-choice questions. Use a neutral gray and white design with question controls on the left and the live preview on the right on desktop. Use separate Edit and Preview views on narrow screens.
 - Give owners a public link with **Copy link** and **Open form** after publishing. Let them publish draft updates and unpublish a form later while retaining the draft and previous responses.
 - Let respondents submit without an account, and let the owner view submitted answers.
 

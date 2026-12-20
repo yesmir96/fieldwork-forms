@@ -8,7 +8,7 @@ Let visitors answer published forms and let the owner review the submitted answe
 
 ### Requirement: Validate and record a public submission
 
-The system SHALL accept valid responses from signed-out visitors for published forms, confirm success after recording the response, and enforce required answers and valid single-choice options on submission.
+The system SHALL accept valid responses from signed-out visitors for published forms, confirm success after recording the response, and enforce required answers and valid options for both choice types. Single choice allows one selected option. Multiple choice allows more than one selected option.
 
 #### Scenario: Required answer is missing
 
@@ -19,6 +19,11 @@ The system SHALL accept valid responses from signed-out visitors for published f
 
 - **WHEN** a respondent submits valid answers to a published form
 - **THEN** the system records the response and displays a confirmation
+
+#### Scenario: Respond with multiple options
+
+- **WHEN** a respondent selects and submits two options for a multiple-choice question
+- **THEN** the owner can see both selected options in the recorded response
 
 ### Requirement: Owner response history
 

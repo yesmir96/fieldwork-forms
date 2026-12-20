@@ -13,8 +13,8 @@ Use a form named **Workshop feedback QA** with these questions:
 | Question | Type | Settings |
 | --- | --- | --- |
 | How useful was the workshop? | Single choice | Required. Options are Very useful, Somewhat useful, and Not useful. |
-| What should we improve? | Long text | Optional |
-| Which workshop did you attend? | Short text | Optional |
+| What should we improve? | Free text | Optional |
+| Which activities should we repeat? | Multiple choice | Required. Options are Live demo, Group exercise, and Q&A. |
 
 ## Local checks
 
@@ -28,7 +28,7 @@ Use a form named **Workshop feedback QA** with these questions:
 | QA-06 | Using only the keyboard, move a question, switch panes on mobile, and navigate the public form. Check the neutral palette and consistent labels against DESIGN.md. | Controls are reachable and operable with visible focus. Labels and written errors are readable. Each action has a clear location. |
 | QA-07 | Attempt to publish without a title or questions, then with a blank question label or duplicate choice options. Correct the draft. | No public form is published. Errors identify the affected input and what to fix. Correcting the input clears its message and preserves the draft. |
 | QA-08 | Publish the valid form and choose Copy link and Open form from the menu beneath Publish changes. Paste the copied URL into the signed-out session and repeat the copy step with clipboard access unavailable. | Both actions use the same public URL. Successful copying shows a confirmation. If copying fails, the URL remains selectable in the menu. The form opens without sign-in. |
-| QA-09 | Enter text in the optional answer, leave the required question blank, and submit. Then choose Very useful and submit again. Check Responses before and after. | The invalid attempt shows one error beside the required question, retains the typed text, and records nothing. The valid attempt confirms success and adds one dated response with the expected answers. A new form shows an empty state before any submission. |
+| QA-09 | Enter free text and choose Very useful, then submit with no activity selected. Select Live demo and Q&A and submit again. Check Responses before and after. | The invalid attempt shows an error beside the Multiple choice question, retains the other answers, and records nothing. The valid attempt adds one dated response showing both activities. A new form shows an empty state before any submission. |
 | QA-10 | Rename a question and wait for autosave. Reload the public URL before and after Publish changes. Open the response from QA-09. | The public form shows the previous version until publication, then updates at the same URL. The existing response still shows the original question label and answer. |
 | QA-11 | Keep the public form open in a signed-out tab. Open the Unpublish confirmation and cancel once, then confirm. Attempt to submit from the already-open tab and revisit the public URL. | Cancel leaves the form open. After confirmation, the old tab cannot record a response and the public URL shows that the form is closed. The owner still has the draft and earlier responses. |
 | QA-12 | Cancel a question or option removal, then confirm it. Use Undo and Redo from the editor and with keyboard shortcuts. Undo again and make a new edit. | Cancel preserves the item. Confirm removes it from the draft. Undo restores it in its original position, Redo removes it again, and a new edit clears Redo. The live preview follows the draft. |

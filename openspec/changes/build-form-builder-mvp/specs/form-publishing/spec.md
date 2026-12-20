@@ -8,7 +8,7 @@ Give owners control over which form version is publicly available and when respo
 
 ### Requirement: Publish and share
 
-The system SHALL publish a valid draft at a public URL and group Copy link, Open form, and Unpublish in a menu beneath Publish or Publish changes. Copy link and Open form SHALL use the same public URL. Publishing SHALL require a title, at least one labeled question, and at least two distinct nonempty options for each single-choice question.
+The system SHALL publish a valid draft at a public URL and group Copy link, Open form, and Unpublish in a menu beneath Publish or Publish changes. Copy link and Open form SHALL use the same public URL. Publishing SHALL require a title, at least one labeled question, and at least two distinct nonempty options for each single-choice or multiple-choice question.
 
 #### Scenario: Publish and copy
 

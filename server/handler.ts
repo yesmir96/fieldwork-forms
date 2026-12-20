@@ -10,7 +10,10 @@ type Request = IncomingMessage & { body?: unknown }
 const sessionKey = 'fieldwork_session'
 const sessionDuration = 8 * 60 * 60
 const loginSchema = z.object({ email: z.email().max(254), password: z.string().max(256) })
-const responseSchema = z.object({ revision: z.uuid(), answers: z.record(z.uuid(), z.string().max(4000)) })
+const responseSchema = z.object({
+  revision: z.uuid(),
+  answers: z.record(z.uuid(), z.union([z.string().max(4000), z.array(z.string().max(120)).max(20)])),
+})
 
 export function newForm(draft: Draft = { title: 'Untitled form', description: '', questions: [] }): Form {
   return { id: randomUUID(), draft, publication: null, wasPublished: false, updatedAt: new Date().toISOString(), responses: [] }
@@ -123,7 +126,10 @@ export function createHandler(store: FormStore, configuration: Configuration) {
         const entry = {
           id: randomUUID(),
           createdAt: new Date().toISOString(),
-          answers: publication.draft.questions.map(question => ({ label: question.label, value: answers[question.id]?.trim() ?? '' })),
+          answers: publication.draft.questions.map(question => {
+            const value = answers[question.id]
+            return { label: question.label, value: typeof value === 'string' ? value.trim() : value ?? '' }
+          }),
         }
         // Retry only competing writes to the same published revision.
         let previous = row.document
