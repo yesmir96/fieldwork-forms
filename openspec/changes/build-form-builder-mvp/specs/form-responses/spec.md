@@ -30,6 +30,16 @@ The system SHALL accept valid responses from signed-out visitors for published f
 - **WHEN** a respondent retries a submission after its response was stored and its confirmation was lost
 - **THEN** the system confirms the existing response and records a single entry for that submission
 
+### Requirement: Respondent answer review
+
+After a successful submission, the confirmation SHALL offer a collapsed **View my answers** control that reveals a read-only summary of the current submission. The summary SHALL be available on the confirmation page for that visit only.
+
+#### Scenario: Review a submitted response
+
+- **WHEN** a respondent opens **View my answers** on the confirmation page
+- **THEN** the confirmation message stays visible and the summary shows the questions in form order with the answers the respondent just submitted
+- **AND** a skipped question displays **No answer**
+
 ### Requirement: Limit bursts of public submissions
 
 The system SHALL limit new valid responses from the same network address to 10 per form per minute. The limit SHALL apply across server instances and SHALL leave confirmations for already saved responses available.

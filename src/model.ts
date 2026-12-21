@@ -38,6 +38,14 @@ export type Form = {
 export type Answer = string | string[]
 export type Answers = Record<string, Answer>
 export type Errors = Record<string, string>
+
+export function responseAnswers(draft: Draft, answers: Answers): ResponseEntry['answers'] {
+  return draft.questions.map(({ id, label }) => {
+    const value = answers[id]
+    return { label: label.trim() || 'Untitled question', value: typeof value === 'string' ? value.trim() : value ?? '' }
+  })
+}
+
 export const defaultThankYou = {
   title: 'Thank you',
   message: 'Your response was submitted.',

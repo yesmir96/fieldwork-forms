@@ -2,7 +2,7 @@ import { createHash, randomUUID, timingSafeEqual } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { isIP } from 'node:net'
 import { z } from 'zod'
-import { answerErrors, draftSchema, publicationErrors } from '../src/model.js'
+import { answerErrors, draftSchema, publicationErrors, responseAnswers } from '../src/model.js'
 import type { Draft, Form, ResponseEntry } from '../src/model.js'
 import type { FormStore } from './store.js'
 
@@ -175,10 +175,7 @@ export function createHandler(store: FormStore, configuration: Configuration) {
               id: submissionId ?? randomUUID(),
               createdAt: new Date().toISOString(),
               submissionFingerprint: fingerprint,
-              answers: active.draft.questions.map(question => {
-                const value = answers[question.id]
-                return { label: question.label, value: typeof value === 'string' ? value.trim() : value ?? '' }
-              }),
+              answers: responseAnswers(active.draft, answers),
             }
           }
           if (await store.replace({ ...current, responses: [entry, ...current.responses] }, previous)) return send(res, 201, {})

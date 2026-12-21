@@ -1,11 +1,31 @@
-import { ArrowRight, CircleCheck } from 'lucide-react'
+import { ArrowRight, ChevronDown, CircleCheck } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ApiError, api, message } from './api'
-import { answerErrors, isChoice, thankYouText } from './model'
-import type { Answer, Answers, Draft, Errors, Published } from './model'
+import { answerErrors, isChoice, responseAnswers, thankYouText } from './model'
+import type { Answer, Answers, Draft, Errors, Published, ResponseEntry } from './model'
 
-export function ThankYou({ draft, preview = false, onReset }: { draft: Draft; preview?: boolean; onReset?: () => void }) {
+export function SubmittedAnswers({ answers }: { answers: ResponseEntry['answers'] }) {
+  return (
+    <dl className="submitted-answers">
+      {answers.map(({ label, value }, index) => (
+        <div key={index}>
+          <dt>{label}</dt>
+          <dd>{!value.length ? 'No answer' : typeof value === 'string' ? value : (
+            <ul>{value.map(option => <li key={option}>{option}</li>)}</ul>
+          )}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+export function ThankYou({ draft, preview = false, answers, onReset }: {
+  draft: Draft
+  preview?: boolean
+  answers?: ResponseEntry['answers']
+  onReset?: () => void
+}) {
   const { title, message } = thankYouText(draft)
   const Heading = preview ? 'h2' : 'h1'
   return (
@@ -13,6 +33,12 @@ export function ThankYou({ draft, preview = false, onReset }: { draft: Draft; pr
       <span className="symbol" aria-hidden="true"><CircleCheck size={22} /></span>
       <Heading>{title}</Heading>
       <p>{message}</p>
+      {answers && (
+        <details className="answer-review">
+          <summary className="secondary">View my answers <ChevronDown size={16} aria-hidden="true" /></summary>
+          <SubmittedAnswers answers={answers} />
+        </details>
+      )}
       {onReset && <button className="secondary" type="button" onClick={onReset}>Reset preview</button>}
     </section>
   )
@@ -26,13 +52,14 @@ export function Respondent({ draft, preview = false, onSubmit }: {
   const [answers, setAnswers] = useState<Answers>({})
   const [errors, setErrors] = useState<Errors>({})
   const [failure, setFailure] = useState('')
-  const [state, setState] = useState<'ready' | 'pending' | 'sent'>('ready')
+  const [submitting, setSubmitting] = useState(false)
+  const [submittedAnswers, setSubmittedAnswers] = useState<ResponseEntry['answers'] | null>(null)
   const completion = useRef<HTMLDivElement>(null)
   const Heading = preview ? 'h2' : 'h1'
 
   useEffect(() => {
-    if (state === 'sent') completion.current?.focus()
-  }, [state])
+    if (submittedAnswers) completion.current?.focus()
+  }, [submittedAnswers])
 
   function change(id: string, value: Answer) {
     setAnswers(current => ({ ...current, [id]: value }))
@@ -42,6 +69,7 @@ export function Respondent({ draft, preview = false, onSubmit }: {
 
   async function submit(event: FormEvent) {
     event.preventDefault()
+    if (submitting) return
     const next = answerErrors(draft, answers)
     setErrors(next)
     setFailure('')
@@ -50,22 +78,23 @@ export function Respondent({ draft, preview = false, onSubmit }: {
       document.getElementById(first)?.focus()
       return
     }
-    setState('pending')
+    setSubmitting(true)
     try {
       await onSubmit?.(answers)
-      setState('sent')
+      setSubmittedAnswers(responseAnswers(draft, answers))
     } catch (error) {
       if (error instanceof ApiError && error.errors) setErrors(error.errors)
       else setFailure(message(error))
-      setState('ready')
+    } finally {
+      setSubmitting(false)
     }
   }
 
-  if (state === 'sent') return (
+  if (submittedAnswers) return (
     <div tabIndex={-1} ref={completion}>
-      <ThankYou draft={draft} preview={preview} onReset={preview ? () => {
+      <ThankYou draft={draft} preview={preview} answers={submittedAnswers} onReset={preview ? () => {
         setAnswers({})
-        setState('ready')
+        setSubmittedAnswers(null)
       } : undefined} />
     </div>
   )
@@ -83,6 +112,7 @@ export function Respondent({ draft, preview = false, onSubmit }: {
           const error = errors[field.id]
           const attributes = {
             id: field.id,
+            disabled: submitting,
             'aria-invalid': Boolean(error),
             'aria-describedby': error ? field.id + '-error' : undefined,
           }
@@ -102,7 +132,7 @@ export function Respondent({ draft, preview = false, onSubmit }: {
                       <input id={index === firstOption ? field.id : undefined} type={multiple ? 'checkbox' : 'radio'} name={field.id}
                         required={!multiple && field.required} value={option}
                         checked={Boolean(option) && (multiple ? selected.includes(option) : text === option)}
-                        disabled={!option} onChange={event => {
+                        disabled={submitting || !option} onChange={event => {
                           if (!multiple) change(field.id, option)
                           else change(field.id, event.target.checked ? [...selected, option] : selected.filter(value => value !== option))
                         }} />
@@ -127,8 +157,8 @@ export function Respondent({ draft, preview = false, onSubmit }: {
       {failure && <p className="field-error" role="alert">{failure}</p>}
       {draft.questions.length > 0 && (
         <div className="response-submit">
-          <button className="primary" type="submit" disabled={state === 'pending'}>
-            {state === 'pending' ? 'Submitting…' : 'Submit'} <ArrowRight size={16} />
+          <button className="primary" type="submit" disabled={submitting}>
+            {submitting ? 'Submitting…' : 'Submit'} <ArrowRight size={16} />
           </button>
         </div>
       )}

@@ -211,6 +211,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--sage); width: 
 .completion p { white-space: pre-wrap; }
 .preview-paper .completion { padding: 30px; }
 .completion .secondary { margin-top: 20px; }
+.answer-review summary::marker { content: ''; }
+.answer-review summary::-webkit-details-marker { display: none; }
+.answer-review[open] summary svg { transform: rotate(180deg); }
+.answer-review .submitted-answers { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--divider); }
 
 .signin {
   min-height: calc(100vh - 65px);
@@ -234,10 +238,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--sage); width: 
 .response-list details + details { border-top: 1px solid var(--divider); }
 .response-list summary { min-height: 44px; padding: 14px 20px; font-weight: 500; }
 .response-list summary:hover { background: var(--paper-tint); }
-.response-list dl { margin: 0; padding: 0 18px 16px; display: grid; gap: 12px; }
-.response-list dt { font-weight: 620; }
-.response-list dd { margin: 3px 0 0; color: var(--text-muted); white-space: pre-wrap; overflow-wrap: anywhere; }
-.response-list dd ul { margin: 0; padding-inline-start: 1.2em; }
+.response-list .submitted-answers { padding: 0 18px 16px; }
+.submitted-answers { margin: 0; display: grid; gap: 12px; overflow-wrap: anywhere; }
+.submitted-answers dt { font-weight: 620; }
+.submitted-answers dd { margin: 3px 0 0; color: var(--text-muted); white-space: pre-wrap; }
+.submitted-answers dd ul { margin: 0; padding-inline-start: 1.2em; }
 dialog { width: min(calc(100% - 32px), 420px); border: 1px solid var(--divider); border-radius: var(--radius-card); padding: 0; color: var(--ink); }
 dialog::backdrop { background: rgb(37 35 31 / 40%); }
 .dialog-content { padding: 24px; display: grid; gap: 12px; }

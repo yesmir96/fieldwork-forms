@@ -11,7 +11,7 @@ import { createDraftHistory, updateDraftHistory } from './draft-history'
 import { readDraftBackup, writeDraftBackup } from './draft-recovery'
 import { defaultThankYou, editorQuestionType, isChoice, publicationErrors, status, types } from './model'
 import type { Draft, Errors, Form, Question } from './model'
-import { Respondent, ThankYou } from './respondent'
+import { Respondent, SubmittedAnswers, ThankYou } from './respondent'
 
 const icons = { text: Text, choice: CircleDot, multiple: ListChecks }
 const questionTypes = Object.keys(types) as (keyof typeof types)[]
@@ -565,14 +565,7 @@ export function Editor({ initial, ref }: { initial: Form; ref?: Ref<EditorHandle
             <div className="response-list">
               {form.responses.map(item => <details key={item.id}>
                 <summary>{date.format(new Date(item.createdAt))}</summary>
-                <dl>{item.answers.map(({ label, value }, index) => (
-                  <div key={index}>
-                    <dt>{label}</dt>
-                    <dd>{!value.length ? 'No answer' : typeof value === 'string' ? value : (
-                      <ul>{value.map(option => <li key={option}>{option}</li>)}</ul>
-                    )}</dd>
-                  </div>
-                ))}</dl>
+                <SubmittedAnswers answers={item.answers} />
               </details>)}
             </div>
           ) : (
