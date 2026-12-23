@@ -4,6 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f8f6f1" />
+    <script>
+      (() => {
+        let appearance = 'system'
+        try {
+          const saved = localStorage.getItem('shorty-appearance')
+          if (saved === 'light' || saved === 'dark') appearance = saved
+        } catch {}
+        const dark = appearance === 'dark' || (appearance === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.appearance = appearance
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        if (dark) document.querySelector('meta[name="theme-color"]').content = '#1b1a17'
+      })()
+    </script>
     <link rel="icon" type="image/png" href="/shorty-mark.png" />
     <title>Shorty · Forms</title>
   </head>

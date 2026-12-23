@@ -39,3 +39,17 @@ The system SHALL restrict drafts, editing, publishing controls, and response his
 
 - **WHEN** a different authenticated account requests a form’s private details, publishing actions, or answers
 - **THEN** the system denies access and discloses no private content
+
+### Requirement: Appearance preference
+
+The system SHALL offer System, Light, and Dark appearances in the workspace and on public forms. It SHALL follow the device appearance by default and remember an explicit choice in the visitor’s browser.
+
+#### Scenario: Choose a fixed appearance
+
+- **WHEN** a visitor selects Dark or Light and opens another Shorty page in the same browser
+- **THEN** the chosen appearance is applied before the page renders
+
+#### Scenario: Follow the device appearance
+
+- **WHEN** the visitor uses System and the device appearance changes
+- **THEN** the current page updates to match it

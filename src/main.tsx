@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, Ref } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ApiError, api, message } from './api'
+import { Appearance } from './appearance'
 import { Editor } from './editor'
 import type { EditorHandle } from './editor'
 import { FormsMenu } from './forms-menu'
@@ -39,6 +40,12 @@ function Brand() {
   return <a className="brand" href="/"><img className="brand-mark" src="/shorty-mark.png" alt="" width={32} height={32} />Shorty</a>
 }
 
+function Header({ children }: { children?: React.ReactNode }) {
+  return <header className="header"><div className="header-inner"><Brand />
+    <div className="header-actions"><Appearance />{children}</div>
+  </div></header>
+}
+
 function Notice({ title, children }: { title: string; children?: React.ReactNode }) {
   return <main id="main-content" tabIndex={-1} className="notice"><span className="symbol"><FileText size={23} /></span><h1>{title}</h1>{children}</main>
 }
@@ -65,7 +72,7 @@ function SignIn({ demo, onSignIn }: { demo: boolean; onSignIn: (owner: string) =
   }
 
   return (
-    <><SkipToMain /><header className="header"><div className="header-inner"><Brand /></div></header>
+    <><SkipToMain /><Header />
     <main id="main-content" tabIndex={-1} className="signin">
       <form className="signin-paper" onSubmit={signIn}>
         <h1>Sign in</h1>
@@ -256,7 +263,7 @@ function Workspace() {
   return (
     <>
       <SkipToMain />
-      <header className="header"><div className="header-inner"><Brand />
+      <Header>
         <button className="quiet" type="button" disabled={signingOut} onClick={async () => {
           setSigningOut(true)
           try {
@@ -270,7 +277,7 @@ function Workspace() {
             setSigningOut(false)
           }
         }}><LogOut size={16} /> Sign out</button>
-      </div></header>
+      </Header>
       {error && <p className="workspace field-error" role="alert">{error}</p>}
       {activeForm ? <FormRoute id={activeForm} publicRoute={false} editor={editor} /> : <Forms />}
     </>
@@ -278,7 +285,10 @@ function Workspace() {
 }
 
 function App() {
-  if (path[0] === 'f' && path[1] && path.length === 2) return <FormRoute id={path[1]} publicRoute />
+  if (path[0] === 'f' && path[1] && path.length === 2) return <>
+    <div className="public-toolbar"><Appearance /></div>
+    <FormRoute id={path[1]} publicRoute />
+  </>
   if (!path.length || path[0] === 'forms' && path.length === 2) return <Workspace />
   return <Notice title="Page not found"><a href="/" className="quiet">Back to forms</a></Notice>
 }
